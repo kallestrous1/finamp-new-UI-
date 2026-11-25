@@ -121,32 +121,9 @@ class _AlbumScreenContentState extends ConsumerState<AlbumScreenContent> {
       slivers: [
         SliverLayoutBuilder(
           builder: (context, constraints) {
-            final maxActions = constraints.crossAxisExtent ~/ 48.0;
-            final actions = [
-              if (maxActions >= 9 &&
-                  parentIsPlaylist &&
-                  !ref.watch(finampSettingsProvider.isOffline) &&
-                  ref.watch(canEditPlaylistProvider(widget.parent)))
-                PlaylistEditButton(playlist: widget.parent),
-              FavoriteButton(item: widget.parent, visualDensity: VisualDensity.standard),
-              if (maxActions >= 8 && !isLoading)
-                DownloadButton(
-                  item: downloadStub,
-                  children: displayChildren,
-                  downloadDisabled: disableDownloads,
-                  customTooltip: disableDownloads ? context.l10n.downloadButtonDisabledGenreFilterTooltip : null,
-                ),
-              IconButton(
-                icon: const Icon(Icons.more_vert),
-                onPressed: () {
-                  openItemMenu(context: context, item: widget.parent);
-                },
-              ),
-            ];
-
             return SliverAppBar(
-              title: (!parentIsPlaylist) ? Text(widget.parent.name ?? context.l10n.unknownName) : null,
-              expandedHeight: kToolbarHeight + 125 + 18 + 100 + (parentIsPlaylist ? SortAndFilterRow.height + 10 : 0),
+              title: null,
+              expandedHeight: kToolbarHeight + 210 + 8 + 32 + 30 + 4 + 48,
               // collapsedHeight: kToolbarHeight + 125 + 80,
               leading: FinampAppBarBackButton(),
               pinned: true,
@@ -157,7 +134,6 @@ class _AlbumScreenContentState extends ConsumerState<AlbumScreenContent> {
                 items: isLoading ? null : queueChildren,
                 controller: sortAndFilterController,
               ),
-              actions: actions,
             );
           },
         ),

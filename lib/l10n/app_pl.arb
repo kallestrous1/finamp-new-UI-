@@ -3196,10 +3196,6 @@
             }
         }
     },
-    "quickActionBanner": "Sprawdź często zmieniane ustawienia!",
-    "@quickActionBanner": {
-        "description": "Banner directing new users to the quick settings, where they can adjust the most commonly used settings"
-    },
     "themeSettingTitle": "Motyw aplikacji (ciemny/jasny)",
     "@themeSettingTitle": {
         "description": "Title for the setting that allows you to override the system theme and force dark or light mode"

@@ -3645,10 +3645,6 @@
             }
         }
     },
-    "quickActionBanner": "¡Revisa algunos ajustes comúnmente modificados!",
-    "@quickActionBanner": {
-        "description": "Banner directing new users to the quick settings, where they can adjust the most commonly used settings"
-    },
     "themeSettingTitle": "Tema de la aplicación (oscuro/claro)",
     "@themeSettingTitle": {
         "description": "Title for the setting that allows you to override the system theme and force dark or light mode"

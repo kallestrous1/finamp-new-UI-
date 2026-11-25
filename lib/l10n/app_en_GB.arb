@@ -3744,10 +3744,6 @@
             }
         }
     },
-    "quickActionBanner": "Check out some commonly changed settings!",
-    "@quickActionBanner": {
-        "description": "Banner directing new users to the quick settings, where they can adjust the most commonly used settings"
-    },
     "themeSettingTitle": "App colour theme (dark/light)",
     "@themeSettingTitle": {
         "description": "Title for the setting that allows you to override the system theme and force dark or light mode"

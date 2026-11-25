@@ -35,10 +35,12 @@ import 'PlayerScreen/player_split_screen_scaffold.dart';
 import 'album_image.dart';
 
 class NowPlayingBar extends ConsumerWidget {
-  const NowPlayingBar({super.key});
+  const NowPlayingBar({super.key, this.bottomSafeArea = true});
+
+  final bool bottomSafeArea;
 
   static const horizontalPadding = 8.0;
-  static const albumImageSize = 64.0;
+  static const albumImageSize = 56.0;
   static const showPlayButtonAtEnd = false;
 
   BoxDecoration? getShadow(BuildContext context) => BoxDecoration(
@@ -93,7 +95,7 @@ class NowPlayingBar extends ConsumerWidget {
           return false;
         },
         child: Padding(
-          padding: const EdgeInsets.only(left: 12.0, bottom: 12.0, right: 12.0),
+          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
           child: Container(
             decoration: getShadow(ref.context),
             child: Material(
@@ -105,7 +107,7 @@ class NowPlayingBar extends ConsumerWidget {
               color: Theme.brightnessOf(context) == Brightness.dark
                   ? IconTheme.of(context).color!.withValues(alpha: 0.1)
                   : Theme.of(context).cardColor,
-              elevation: 8.0,
+              elevation: 0.0,
               child: Container(
                 width: MediaQuery.widthOf(context),
                 height: albumImageSize,
@@ -200,7 +202,7 @@ class NowPlayingBar extends ConsumerWidget {
     Color primaryTextColor = AtContrast.getContrastiveTintedTextColor(onBackground: averageBackgroundColor);
 
     return Padding(
-      padding: const EdgeInsets.only(left: 12.0, bottom: 12.0, right: 12.0),
+      padding: EdgeInsets.zero,
       child: Semantics.fromProperties(
         properties: SemanticsProperties(label: AppLocalizations.of(context)!.nowPlayingBarTooltip, button: true),
         child: SimpleGestureDetector(
@@ -221,8 +223,6 @@ class NowPlayingBar extends ConsumerWidget {
             },
             dismissThresholds: const {DismissDirection.up: 0.15, DismissDirection.down: 0.7},
             child: Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: getShadow(context),
               //TODO use a PageView instead of a Dismissible, and only wrap dynamic items (not the buttons)
               child: Dismissible(
                 key: const Key("NowPlayingBar"),
@@ -248,7 +248,7 @@ class NowPlayingBar extends ConsumerWidget {
                   color: Theme.brightnessOf(context) == Brightness.dark
                       ? IconTheme.of(context).color!.withValues(alpha: 0.1)
                       : Theme.of(context).cardColor,
-                  elevation: 8.0,
+                  elevation: 0.0,
                   // If we have a media item and the player hasn't finished, show
                   // the now playing bar.
                   child: //TODO move into separate component and share with queue list
@@ -261,7 +261,9 @@ class NowPlayingBar extends ConsumerWidget {
                       color: remainingPartBackgroundColor,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
                     ),
-                    child: Row(
+                    child: Stack(
+                      children: [
+                      Row(
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.start,
                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -270,7 +272,30 @@ class NowPlayingBar extends ConsumerWidget {
                           alignment: Alignment.center,
                           children: [
                             if (ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar))
-                              Positioned.fill(child: ColoredBox(color: remainingPartBackgroundColor)),
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                height: 2,
+                                child: StreamBuilder<Duration>(
+                                  stream: AudioService.position,
+                                  initialData: audioHandler.playbackState.value.position,
+                                  builder: (context, snapshot) {
+                                    final duration = currentTrack.item.duration;
+                                    final progress = duration == null || duration.inMilliseconds == 0
+                                        ? 0.0
+                                        : (snapshot.data?.inMilliseconds ?? 0) / duration.inMilliseconds;
+                                    return Align(
+                                      alignment: AlignmentDirectional.centerStart,
+                                      child: FractionallySizedBox(
+                                        widthFactor: progress.clamp(0.0, 1.0),
+                                        heightFactor: 1,
+                                        child: const ColoredBox(color: Colors.white),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
                             AlbumImage(
                               placeholderBuilder: (_) => const SizedBox.shrink(),
                               imageListenable: currentAlbumImageProvider,
@@ -295,13 +320,42 @@ class NowPlayingBar extends ConsumerWidget {
                                   icon: PlayerButtons.buildPlayPauseIcon(ref, shadow: true),
                                 ),
                               ),
+                            if (ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar))
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                height: 2,
+                                child: StreamBuilder<Duration>(
+                                  stream: AudioService.position,
+                                  initialData: audioHandler.playbackState.value.position,
+                                  builder: (context, snapshot) {
+                                    final duration = currentTrack.item.duration;
+                                    final progress = duration == null || duration.inMilliseconds == 0
+                                        ? 0.0
+                                        : (snapshot.data?.inMilliseconds ?? 0) / duration.inMilliseconds;
+                                    return Align(
+                                      alignment: AlignmentDirectional.centerStart,
+                                      child: FractionallySizedBox(
+                                        widthFactor: progress.clamp(0.0, 1.0),
+                                        heightFactor: 1,
+                                        child: const ColoredBox(color: Colors.white),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
                           ],
                         ),
                         Expanded(
                           child: Stack(
                             children: [
                               if (ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar))
-                                Positioned.fill(
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  bottom: 0,
+                                  height: 2,
                                   child: StreamBuilder<Duration>(
                                     stream: AudioService.position,
                                     initialData: audioHandler.playbackState.value.position,
@@ -314,17 +368,8 @@ class NowPlayingBar extends ConsumerWidget {
                                           widthFactor: itemLength == null
                                               ? 0
                                               : max(0, playbackPosition!.inMilliseconds / itemLength.inMilliseconds),
-                                          child: DecoratedBox(
-                                            decoration: ShapeDecoration(
-                                              color: elapsedPartBackgroundColor,
-                                              shape: const RoundedRectangleBorder(
-                                                borderRadius: BorderRadius.only(
-                                                  topRight: Radius.circular(12),
-                                                  bottomRight: Radius.circular(12),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
+                                          heightFactor: 1,
+                                          child: const ColoredBox(color: Colors.white),
                                         );
                                       } else {
                                         return SizedBox.shrink();
@@ -508,6 +553,33 @@ class NowPlayingBar extends ConsumerWidget {
                         ),
                       ],
                     ),
+                    if (ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar))
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: 2,
+                        child: StreamBuilder<Duration>(
+                          stream: AudioService.position,
+                          initialData: audioHandler.playbackState.value.position,
+                          builder: (context, snapshot) {
+                            final duration = currentTrack.item.duration;
+                            final progress = duration == null || duration.inMilliseconds == 0
+                                ? 0.0
+                                : (snapshot.data?.inMilliseconds ?? 0) / duration.inMilliseconds;
+                            return Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: FractionallySizedBox(
+                                widthFactor: progress.clamp(0.0, 1.0),
+                                heightFactor: 1,
+                                child: const ColoredBox(color: Colors.white),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -526,9 +598,13 @@ class NowPlayingBar extends ConsumerWidget {
       tag: "nowplaying",
       createRectTween: (from, to) => RectTween(begin: from, end: from),
       child: PlayerScreenTheme(
+        useAlbumColors: false,
         // The now playing bar must be enclosed in a SafeArea at all times so that the enclosing scaffold properly adds
         // bottom padding, even if the now playing bar itself is empty.
         child: SafeArea(
+          left: false,
+          right: false,
+          bottom: bottomSafeArea,
           // use consumer to obtain ref of correct (player screen theme) ProviderContainer
           child: Consumer(
             builder: (context, ref, child) {

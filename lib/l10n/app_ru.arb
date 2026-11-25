@@ -3656,10 +3656,6 @@
     "@verboseLoggingSubtitle": {
         "description": "Subtitle explaining the verbose logging toggle"
     },
-    "quickActionBanner": "Ознакомьтесь с настройками, которые меняют чаще всего!",
-    "@quickActionBanner": {
-        "description": "Banner directing new users to the quick settings, where they can adjust the most commonly used settings"
-    },
     "themeSettingTitle": "Тема приложения (тёмная/светлая)",
     "@themeSettingTitle": {
         "description": "Title for the setting that allows you to override the system theme and force dark or light mode"

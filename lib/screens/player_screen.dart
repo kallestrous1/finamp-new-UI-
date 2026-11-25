@@ -71,6 +71,7 @@ class PlayerScreen extends StatelessWidget {
     });
 
     return PlayerScreenTheme(
+      useAlbumColors: false,
       child: StreamBuilder<FinampQueueInfo?>(
         stream: queueService.getQueueStream(),
         initialData: queueService.getQueue(),
@@ -472,6 +473,8 @@ class _PlayerScreenContent extends ConsumerWidget {
                 child: SimpleButton(
                   text: AppLocalizations.of(context)!.outputMenuButtonTitle,
                   icon: TablerIcons.device_speaker,
+                  iconColor: Theme.of(context).colorScheme.onSurface,
+                  showText: false,
                   onPressed: () async {
                     await showOutputMenu(context: context);
                   },
@@ -481,13 +484,14 @@ class _PlayerScreenContent extends ConsumerWidget {
                   },
                 ),
               ),
-              const Flexible(fit: FlexFit.tight, child: QueueButton()),
               Flexible(
                 fit: FlexFit.tight,
                 child: SimpleButton(
                   inactive: !isLyricsAvailable,
                   text: AppLocalizations.of(context)!.lyricsScreenButtonTitle,
                   icon: getLyricsIcon(),
+                  iconColor: Theme.of(context).colorScheme.onSurface,
+                  showText: false,
                   onPressed: () {
                     Navigator.of(context).push(
                       _buildSlideRouteTransition(
@@ -499,6 +503,7 @@ class _PlayerScreenContent extends ConsumerWidget {
                   },
                 ),
               ),
+              const Flexible(fit: FlexFit.tight, child: QueueButton(showText: false)),
             ],
           ),
         ),

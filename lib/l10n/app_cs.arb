@@ -3643,10 +3643,6 @@
     },
     "perTabGridMode": "Vybrat dle karty",
     "showFastScrollerSubtitle": "Zobrazit nebo skrýt abecední seznam v pravé části karet s hudbou, který umožňuje rychle přejít na písmena.",
-    "quickActionBanner": "Podívejte se na některá z často měněných nastavení!",
-    "@quickActionBanner": {
-        "description": "Banner directing new users to the quick settings, where they can adjust the most commonly used settings"
-    },
     "themeSettingTitle": "Barevný motiv aplikace (tmavý/světlý)",
     "@themeSettingTitle": {
         "description": "Title for the setting that allows you to override the system theme and force dark or light mode"

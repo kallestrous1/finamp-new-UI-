@@ -1,12 +1,16 @@
-import 'package:finamp/components/AlbumScreen/item_info.dart';
-import 'package:finamp/components/MusicScreen/sort_and_filter_row.dart';
+import 'package:finamp/components/PlayerScreen/artist_chip.dart';
+import 'package:finamp/components/AlbumScreen/download_button.dart';
+import 'package:finamp/components/favorite_button.dart';
+import 'package:finamp/extensions/localizations.dart';
 import 'package:finamp/components/album_image.dart';
-import 'package:finamp/menus/components/playbackActions/playback_action_row.dart';
+import 'package:finamp/components/MusicScreen/item_wrapper.dart';
+import 'package:finamp/components/MusicScreen/sort_and_filter_row.dart';
 import 'package:finamp/models/finamp_models.dart';
 import 'package:finamp/models/jellyfin_models.dart';
-import 'package:finamp/models/music_models.dart';
+import 'package:finamp/services/queue_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:get_it/get_it.dart';
 
 enum AlbumMenuItems {
   addFavorite,
@@ -35,8 +39,6 @@ class AlbumScreenContentFlexibleSpaceBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sortConfig = ref.watch(resolveSortProvider(controller));
-
     return FlexibleSpaceBar(
       background: SafeArea(
         bottom: false,
@@ -46,30 +48,54 @@ class AlbumScreenContentFlexibleSpaceBar extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Center(child: SizedBox(height: 210, width: 210, child: AlbumImage(item: parentItem, tapToZoom: true))),
+                const SizedBox(height: 8),
+                Text(
+                  parentItem.name ?? context.l10n.unknownName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 24, fontWeight: FontWeight.w600),
+                ),
+                if (BaseItemDtoType.fromItem(parentItem) == BaseItemDtoType.playlist)
+                  Text(context.l10n.playlists, style: Theme.of(context).textTheme.bodySmall)
+                else
+                  ArtistChips(
+                    baseItem: parentItem,
+                    artistType: ArtistType.albumArtist,
+                    backgroundColor: Colors.transparent,
+                  ),
+                const SizedBox(height: 4),
                 Row(
                   children: [
-                    SizedBox(height: 125, child: AlbumImage(item: parentItem, tapToZoom: true)),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      flex: 2,
-                      child: ItemInfo(item: parentItem, itemTracks: items, sortConfigController: controller),
+                    FavoriteButton(item: parentItem, visualDensity: VisualDensity.compact),
+                    DownloadButton(
+                      item: DownloadStub.fromItem(type: DownloadItemType.collection, item: parentItem),
+                      children: items,
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.more_horiz),
+                      onPressed: () => openItemMenu(context: context, item: parentItem),
+                    ),
+                    const Spacer(),
+                    IconButton.filled(
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.greenAccent.shade400,
+                        foregroundColor: Colors.black,
+                        iconSize: 30,
+                      ),
+                      icon: const Icon(Icons.play_arrow),
+                      onPressed: (items == null || items!.isEmpty)
+                          ? null
+                          : () => GetIt.instance<QueueService>().startPlayback(
+                              items: items!,
+                              source: QueueItemSource.fromBaseItem(parentItem),
+                              order: FinampPlaybackOrder.linear,
+                            ),
                     ),
                   ],
                 ),
-                SizedBox(height: 10),
-                PlaybackActionRow(
-                  compactLayout: true,
-                  item: BaseItemDtoType.fromItem(parentItem) == BaseItemDtoType.playlist
-                      ? Playlist(parentItem, sortConfig: sortConfig)
-                      : Album.fromItem(parentItem),
-                  trackCount: items?.length ?? parentItem.childCount,
-                  popContext: false,
-                ),
-                if (BaseItemDtoType.fromItem(parentItem) == BaseItemDtoType.playlist) ...[
-                  SizedBox(height: 10),
-                  SortAndFilterRow(contentType: ContentType.inPlaylistOrAlbum, controller: controller),
-                ],
               ],
             ),
           ),

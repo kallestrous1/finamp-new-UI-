@@ -3704,10 +3704,6 @@
     },
     "perTabGridMode": "Pilih per tab",
     "showFastScrollerSubtitle": "Tampilkan atau sembunyikan daftar abjad di sebelah kanan tab musik untuk melompat ke huruf tertentu.",
-    "quickActionBanner": "Lihat beberapa pengaturan yang sering diubah!",
-    "@quickActionBanner": {
-        "description": "Banner directing new users to the quick settings, where they can adjust the most commonly used settings"
-    },
     "themeSettingTitle": "Tema warna aplikasi (gelap/terang)",
     "@themeSettingTitle": {
         "description": "Title for the setting that allows you to override the system theme and force dark or light mode"

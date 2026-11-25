@@ -3668,10 +3668,6 @@
             }
         }
     },
-    "quickActionBanner": "来看看一些常用的设置更改！",
-    "@quickActionBanner": {
-        "description": "Banner directing new users to the quick settings, where they can adjust the most commonly used settings"
-    },
     "themeSettingTitle": "应用配色主题（深色/浅色）",
     "@themeSettingTitle": {
         "description": "Title for the setting that allows you to override the system theme and force dark or light mode"

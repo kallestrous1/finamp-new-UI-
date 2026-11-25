@@ -3735,10 +3735,6 @@
             }
         }
     },
-    "quickActionBanner": "주요 설정 항목들을 확인해 보세요!",
-    "@quickActionBanner": {
-        "description": "Banner directing new users to the quick settings, where they can adjust the most commonly used settings"
-    },
     "themeSettingTitle": "앱 색상 테마 (어둡게/밝게)",
     "@themeSettingTitle": {
         "description": "Title for the setting that allows you to override the system theme and force dark or light mode"

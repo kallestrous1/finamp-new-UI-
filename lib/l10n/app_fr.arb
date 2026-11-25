@@ -3657,10 +3657,6 @@
     },
     "perTabGridMode": "Choisissez par onglet",
     "showFastScrollerSubtitle": "Afficher ou masquer la liste alphabétique située à droite des tablatures, qui permet d'accéder directement à une lettre.",
-    "quickActionBanner": "Découvrez quelques paramètres que l'on modifie souvent !",
-    "@quickActionBanner": {
-        "description": "Banner directing new users to the quick settings, where they can adjust the most commonly used settings"
-    },
     "themeSettingTitle": "Thème de couleur de l'application (foncé/clair)",
     "@themeSettingTitle": {
         "description": "Title for the setting that allows you to override the system theme and force dark or light mode"

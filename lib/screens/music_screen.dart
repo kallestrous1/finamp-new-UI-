@@ -3,10 +3,12 @@ import 'dart:io';
 import 'package:finamp/components/HomeScreen/finamp_music_screen_header.dart';
 import 'package:finamp/components/HomeScreen/home_screen_content.dart';
 import 'package:finamp/components/MusicScreen/artist_type_selection_row.dart';
+import 'package:finamp/components/MusicScreen/item_wrapper.dart';
 import 'package:finamp/components/MusicScreen/music_screen_tab_view.dart';
 import 'package:finamp/components/MusicScreen/sort_and_filter_row.dart';
 import 'package:finamp/components/global_snackbar.dart';
 import 'package:finamp/components/now_playing_bar.dart';
+import 'package:finamp/extensions/localizations.dart';
 import 'package:finamp/l10n/app_localizations.dart';
 import 'package:finamp/menus/music_screen_drawer.dart';
 import 'package:finamp/models/finamp_models.dart';
@@ -222,8 +224,13 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
     }
 
     refreshMap[sortedTabs.elementAt(_tabController!.index)] = MusicRefreshCallback();
+    final selectedBottomNavIndex = isSearching
+        ? 1
+        : sortedTabs.elementAt(_tabController!.index) == ContentType.home
+        ? 0
+        : 2;
 
-    // If this setting changes, the appbar will change its preferred height, so we need to rebuild the scaffold.
+    // If this setting changes, the app bar will change its preferred height, so rebuild the scaffold.
     ref.watch(finampSettingsProvider.showQuickActionsBanner);
 
     return PopScope(
@@ -234,22 +241,12 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
         }
       },
       child: Scaffold(
-        extendBody: true,
-        appBar: FinampMusicScreenHeader(
+        extendBody: false,
+        appBar: isSearching ? null : FinampMusicScreenHeader(
           singleTabConfig: widget.singleTabConfig,
           sortedTabs: sortedTabs.toList(),
           tabController: _tabController,
-          onSearch: () => setState(() {
-            isSearching = true;
-            if (_tabController != null &&
-                !_tabController!.indexIsChanging &&
-                sortedTabs.elementAt(_tabController!.index) == ContentType.home) {
-              // we can't search on the home tab yet
-              _tabController!.index = sortedTabs.toList().indexWhere(
-                (ContentType tabType) => tabType != ContentType.home,
-              );
-            }
-          }),
+          onSearch: null,
           onStopSearch: _stopSearching,
           onUpdateSearchQuery: (value) {
             setState(() {
@@ -258,9 +255,40 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
           },
           refreshTab: () => refreshTab(sortedTabs.elementAt(_tabController!.index)),
           textEditingController: textEditingController,
-          isSearching: isSearching,
+          isSearching: false,
         ),
-        bottomNavigationBar: NowPlayingBar(),
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const NowPlayingBar(bottomSafeArea: false),
+            NavigationBar(
+              destinations: const [
+                NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+                NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
+                NavigationDestination(icon: Icon(Icons.library_music_outlined), label: 'Library'),
+              ],
+              selectedIndex: selectedBottomNavIndex,
+              onDestinationSelected: (index) {
+                if (index == 0) {
+                  _stopSearching();
+                  final homeIndex = sortedTabs.toList().indexOf(ContentType.home);
+                  if (homeIndex >= 0) _tabController!.animateTo(homeIndex);
+                } else if (index == 1) {
+                  setState(() {
+                    isSearching = true;
+                    searchQuery = '';
+                    textEditingController.clear();
+                  });
+                } else {
+                  _stopSearching();
+                  final libraryIndex = sortedTabs.toList().indexOf(ContentType.albums);
+                  if (libraryIndex >= 0) _tabController!.animateTo(libraryIndex);
+                }
+              },
+            ),
+          ],
+        ),
         drawerEnableOpenDragGesture: widget.showHeader,
         drawer: widget.showHeader ? const MusicScreenDrawer() : null,
         floatingActionButton: Padding(
@@ -269,6 +297,62 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
         ),
         body: Builder(
           builder: (context) {
+            if (isSearching) {
+              final query = searchQuery?.trim() ?? '';
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    child: SizedBox(
+                      height: 40,
+                      child: TextField(
+                        controller: textEditingController,
+                        autofocus: true,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          prefixIcon: const Icon(Icons.search, size: 20),
+                          hintText: MaterialLocalizations.of(context).searchFieldLabel,
+                          contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                          suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                          suffixIcon: IconButton(
+                            padding: EdgeInsets.zero,
+                            iconSize: 18,
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              textEditingController.clear();
+                              setState(() => searchQuery = '');
+                            },
+                          ),
+                        ),
+                        onChanged: (value) => setState(() => searchQuery = value),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: query.isEmpty
+                        ? const SizedBox.shrink()
+                        : ref.watch(globalSearchProvider(query, includeTracks: true)).when(
+                            loading: () => const Center(child: CircularProgressIndicator()),
+                            error: (error, stack) => Center(child: Text(error.toString())),
+                            data: (items) {
+                              final results = items.where((item) => switch (BaseItemDtoType.fromItem(item)) {
+                                BaseItemDtoType.track ||
+                                BaseItemDtoType.playlist ||
+                                BaseItemDtoType.artist ||
+                                BaseItemDtoType.album => true,
+                                _ => false,
+                              }).toList();
+                              return ListView.builder(
+                                itemCount: results.length,
+                                itemBuilder: (context, index) => ItemWrapper(item: results[index]),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              );
+            }
             final child = TabBarView(
               controller: _tabController,
               physics: ref.watch(finampSettingsProvider.disableGesture) || MediaQuery.disableAnimationsOf(context)
@@ -279,7 +363,15 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
               dragStartBehavior: DragStartBehavior.down,
               children: sortedTabs.map((tabType) {
                 if (tabType == ContentType.home && widget.singleTabConfig == null) {
-                  return HomeScreenContent(refresh: refreshMap[tabType]);
+                  return HomeScreenContent(
+                    refresh: refreshMap[tabType],
+                    onAllSongsTap: () {
+                      final tracksIndex = sortedTabs.toList().indexOf(ContentType.tracks);
+                      if (tracksIndex >= 0) {
+                        _tabController!.animateTo(tracksIndex);
+                      }
+                    },
+                  );
                 }
                 final contentTabType = tabType == ContentType.genericArtists
                     ? ref.watch(finampSettingsProvider.defaultArtistType).tabType

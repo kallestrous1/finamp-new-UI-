@@ -289,9 +289,8 @@ class TrackListTile extends ConsumerWidget {
       ),
       playbackProgress: playbackProgress,
       features: [
-        showIndex ? TrackListItemFeatures.parentIndex : null,
+        null,
         showCover ? TrackListItemFeatures.cover : null,
-        TrackListItemFeatures.duration,
         TrackListItemFeatures.addToPlaylistOrFavorite,
         playable && allowDismiss ? TrackListItemFeatures.swipeableInTrackList : null,
       ].nonNulls.toList(),
@@ -432,7 +431,6 @@ class QueueListTile extends StatelessWidget {
       },
       features: [
         TrackListItemFeatures.cover,
-        TrackListItemFeatures.duration,
         TrackListItemFeatures.addToPlaylistOrFavorite,
         TrackListItemFeatures.swipeableInTrackList,
         TrackListItemFeatures.swipeableInQueue,
@@ -707,8 +705,8 @@ class TrackListItemTile extends ConsumerWidget {
   final double? playbackProgress;
   final void Function()? onRemoveFromList;
 
-  static const double defaultTileHeight = 60.0;
-  static const double defaultTitleGap = 10.0;
+  static const double defaultTileHeight = 50.0;
+  static const double defaultTitleGap = 8.0;
   static const double albumCoverBorderRadius = 8.0;
 
   @override
@@ -806,7 +804,7 @@ class TrackListItemTile extends ConsumerWidget {
                       overflow: TextOverflow.clip,
                       style: TextStyle(
                         color: Theme.of(context).textTheme.bodyMedium?.color,
-                        fontSize: 16,
+                fontSize: 15,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -844,7 +842,7 @@ class TrackListItemTile extends ConsumerWidget {
               baseItem.name ?? AppLocalizations.of(context)!.unknownName,
               style: TextStyle(
                 color: Theme.of(context).textTheme.bodyLarge!.color,
-                fontSize: 15.5,
+                fontSize: 14.5,
                 fontWeight: FontWeight.w500,
                 height: 1.1,
               ),
@@ -1047,7 +1045,7 @@ class TrackListItemTile extends ConsumerWidget {
           contentPadding: const EdgeInsets.symmetric(vertical: 0.0, horizontal: 0.0),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(albumCoverBorderRadius)),
           tileColor: highlightTrack ? Theme.of(context).colorScheme.surfaceContainer : Colors.transparent,
-          leading: tileLead,
+          leading: tileLead.children.isEmpty ? null : tileLead,
           title: tileTitle,
           trailing: Padding(
             padding: const EdgeInsets.only(right: 4.0),

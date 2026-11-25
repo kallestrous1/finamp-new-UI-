@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:finamp/components/MusicScreen/item_wrapper.dart';
 import 'package:finamp/components/finamp_app_bar_back_button.dart';
-import 'package:finamp/components/finamp_icon.dart';
 import 'package:finamp/extensions/color_extensions.dart';
 import 'package:finamp/l10n/app_localizations.dart';
 import 'package:finamp/menus/components/icon_button_with_semantics.dart';
@@ -25,7 +24,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:get_it/get_it.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../extensions/localizations.dart';
 import '../../menus/home_section_menu.dart';
@@ -60,7 +58,7 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
   final finampUserHelper = GetIt.instance<FinampUserHelper>();
   final jellyfinApiHelper = GetIt.instance<JellyfinApiHelper>();
 
-  double get _upperToolbarHeight => kToolbarHeight - 12;
+  double get _upperToolbarHeight => kToolbarHeight - 55;
 
   bool get backButtonInsteadOfTabs => singleTabConfig != null;
 
@@ -68,10 +66,7 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
   Size get preferredSize => Size.fromHeight(
     _upperToolbarHeight +
         ((Platform.isLinux || Platform.isWindows || Platform.isMacOS) ? 12.0 : 0) +
-        (backButtonInsteadOfTabs ? 0 : 42) +
-        // We cannot make this reactive ourselves because it is the surrounding scaffold that needs to rebuild, not
-        // the appbar.  So the music screen must watch this setting itself to keep the sizing correct.
-        (FinampSettingsHelper.finampSettings.showQuickActionsBanner ? (isDesktop ? 44.0 : 50.0) : 0),
+        (backButtonInsteadOfTabs ? 0 : 42),
   ); // Standard height
 
   @override
@@ -82,12 +77,6 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
     final inactiveTabBackgroundColor = ColorScheme.of(context).surface;
     Color activeTabTextColor = AtContrast.getContrastiveTintedTextColor(onBackground: activeTabBackgroundColor);
     Color inactiveTabTextColor = AtContrast.getContrastiveTintedTextColor(onBackground: inactiveTabBackgroundColor);
-
-    final statusIcon = ref.watch(finampSettingsProvider.isOffline)
-        ? TablerIcons.cloud_off
-        : ref.watch(FinampUserHelper.finampCurrentUserProvider)?.isLocal ?? false
-        ? TablerIcons.wifi
-        : null; // hide icon by default (remote connection)
 
     void openMenu() async {
       final config = singleTabConfig;
@@ -125,79 +114,11 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
               mainAxisSize: MainAxisSize.max,
               children: [
                 if (backButtonInsteadOfTabs)
-                  SizedBox(width: _upperToolbarHeight + 6, height: _upperToolbarHeight, child: FinampAppBarBackButton())
-                else
-                  Material(
-                    elevation: 3.0,
-                    surfaceTintColor: Colors.transparent,
-                    shadowColor: Theme.brightnessOf(context) == Brightness.dark
-                        ? Colors.transparent
-                        : Theme.of(context).colorScheme.shadow.withValues(alpha: 0.4),
-                    color: Theme.brightnessOf(context) == Brightness.dark
-                        ? Color.alphaBlend(
-                            // only use primary accent if Finamp icon is guaranteed to look nice on it
-                            // otherwise use a static dark blue background
-                            ref.watch(finampSettingsProvider.useMonochromeIcon) ||
-                                    (!ref.watch(finampSettingsProvider.useSystemAccentColor) &&
-                                        ref.watch(finampSettingsProvider.accentColor) == null)
-                                ? ColorScheme.of(context).primary.withValues(alpha: 0.1)
-                                : Color(0xff000e2e),
-                            ColorScheme.of(context).surface,
-                          )
-                        : Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadiusGeometry.circular(12.0),
-                      side: Theme.brightnessOf(context) == Brightness.dark
-                          ? BorderSide(color: ColorScheme.of(context).outline.withValues(alpha: 0.3), width: 0.5)
-                          : BorderSide.none,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 5.0, right: 3.0, top: 5.0, bottom: 3.0),
-                      child: GestureDetector(
-                        onTap: openMenu,
-                        onSecondaryTap: ref.watch(isDownloadingOrSyncingPollingProvider)
-                            ? () {
-                                if (ref.read(isDownloadingOrSyncingPollingProvider)) {
-                                  Navigator.of(context).pushNamed(DownloadsScreen.routeName);
-                                }
-                              }
-                            : null,
-                        onLongPress: ref.watch(isDownloadingOrSyncingPollingProvider)
-                            ? () {
-                                if (ref.read(isDownloadingOrSyncingPollingProvider)) {
-                                  Navigator.of(context).pushNamed(DownloadsScreen.routeName);
-                                }
-                              }
-                            : null,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            FinampIcon(
-                              35,
-                              35,
-                              overrideColor: ref.watch(finampSettingsProvider.isOffline)
-                                  ? TextTheme.of(context).bodyMedium?.color?.withValues(alpha: 0.6)
-                                  : null,
-                            ),
-                            Positioned(bottom: -4, right: -2, child: Icon(statusIcon, size: 16)),
-                            if (ref.watch(isDownloadingOrSyncingPollingProvider))
-                              Positioned(
-                                bottom: statusIcon != null ? -6 : 1,
-                                right: statusIcon != null ? -4 : 3,
-                                child: SizedBox.square(
-                                  dimension: statusIcon != null ? 20.0 : 10.0,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 1,
-                                    valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).colorScheme.onSurface),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  SizedBox(
+                    width: _upperToolbarHeight + 6,
+                    height: _upperToolbarHeight,
+                    child: FinampAppBarBackButton(),
                   ),
-                const SizedBox(width: 9.0),
                 if (isSearching) ...[
                   Expanded(
                     child: TextField(
@@ -231,25 +152,6 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
                     visualDensity: VisualDensity(horizontal: 0, vertical: -4),
                   ),
                 ] else ...[
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: openMenu,
-                      child: FutureBuilder(
-                        future: PackageInfo.fromPlatform(),
-                        builder: (context, asyncSnapshot) {
-                          final appName = asyncSnapshot.data?.appName ?? AppLocalizations.of(context)!.finamp;
-                          return Text(
-                            singleTabConfig?.getTitle(context.l10n) ??
-                                finampUserHelper.currentUser?.currentView?.name ??
-                                appName,
-                            style: TextStyle(fontSize: 20),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          );
-                        },
-                      ),
-                    ),
-                  ),
                   if (!Platform.isIOS && !Platform.isAndroid)
                     IconButtonWithSemantics(
                       label: context.l10n.refresh,
@@ -259,7 +161,7 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
                         refreshTab();
                       },
                     ),
-                  if (singleTabConfig == null || singleTabConfig?.base is TabsHomeSection)
+                  if (onSearch != null && (singleTabConfig == null || singleTabConfig?.base is TabsHomeSection))
                     IconButtonWithSemantics(
                       label: context.l10n.search,
                       icon: TablerIcons.search,
@@ -320,45 +222,6 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
             ),
           ),
         ),
-        if (ref.watch(finampSettingsProvider.showQuickActionsBanner))
-          SizedBox(
-            height: isDesktop ? 34.0 : 40.0,
-            child: Material(
-              color: ColorScheme.of(context).primaryContainer,
-              child: InkWell(
-                onTap: () {
-                  Navigator.of(context).pushNamed(QuickSettingsScreen.routeName);
-                  // Permanently hide quick settings banner if it is clicked once
-                  FinampSetters.setShowQuickActionsBanner(false);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 8.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    spacing: 8.0,
-                    children: [
-                      Icon(TablerIcons.bulb, size: 22.0, color: ColorScheme.of(context).onPrimaryContainer),
-                      Expanded(
-                        child: Text(
-                          context.l10n.quickActionBanner,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: ColorScheme.of(context).onPrimaryContainer),
-                        ),
-                      ),
-                      IconButton(
-                        icon: Icon(TablerIcons.x, size: 22.0, color: ColorScheme.of(context).onPrimaryContainer),
-                        onPressed: () {
-                          FinampSetters.setShowQuickActionsBanner(false);
-                        },
-                        visualDensity: VisualDensity(horizontal: 0, vertical: -4),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
         if (!backButtonInsteadOfTabs)
           TabBar(
             controller: tabController,

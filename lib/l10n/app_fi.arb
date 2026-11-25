@@ -3649,10 +3649,6 @@
     },
     "perTabGridMode": "Valitse välilehtikohtaisesti",
     "showFastScrollerSubtitle": "Näytä tai piilota musiikkivälilehtien oikeassa laidassa oleva aakkosluettelo, jolla voit siirtyä suoraan kirjaimiin.",
-    "quickActionBanner": "Tutustu suosituimpiin asetuksiin!",
-    "@quickActionBanner": {
-        "description": "Banner directing new users to the quick settings, where they can adjust the most commonly used settings"
-    },
     "themeSettingTitle": "Sovelluksen väriteema (tumma/vaalea)",
     "@themeSettingTitle": {
         "description": "Title for the setting that allows you to override the system theme and force dark or light mode"

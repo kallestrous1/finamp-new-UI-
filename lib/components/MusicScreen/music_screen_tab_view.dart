@@ -437,6 +437,7 @@ class _MusicScreenTabViewState extends ConsumerState<MusicScreenTabView>
       onRefresh: () async => _refresh(),
       child:
           showFastScroller &&
+              widget.contentType != ContentType.tracks &&
               (widget.sortConfig.sortBy == SortBy.sortName || widget.sortConfig.sortBy == SortBy.albumArtist)
           ? AlphabetList(
               callback: scrollToLetter,

@@ -28,8 +28,15 @@ class PlayerScreenTheme extends StatelessWidget {
   final Widget child;
   final Duration? themeTransitionDuration;
   final ThemeData Function(ThemeData)? themeOverride;
+  final bool useAlbumColors;
 
-  const PlayerScreenTheme({super.key, required this.child, this.themeTransitionDuration, this.themeOverride});
+  const PlayerScreenTheme({
+    super.key,
+    required this.child,
+    this.themeTransitionDuration,
+    this.themeOverride,
+    this.useAlbumColors = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +60,7 @@ class PlayerScreenTheme extends StatelessWidget {
             final base = itemToPrecache.baseItem;
             ref.listen(finampThemeProvider(ThemeInfo(base, useLargeImage: true)), (_, _) {});
           }
-          var theme = Theme.of(context).withColorScheme(ref.watch(localThemeProvider));
+          var theme = useAlbumColors ? Theme.of(context).withColorScheme(ref.watch(localThemeProvider)) : Theme.of(context);
           if (themeOverride != null) {
             theme = themeOverride!(theme);
           }

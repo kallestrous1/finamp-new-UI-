@@ -122,7 +122,7 @@ class DefaultSettings {
   static const themeMode = ThemeMode.system;
   static const amoledTheme = false;
   static const Locale? locale = null;
-  static const Color? accentColor = null;
+  static const Color? accentColor = Color(0xFF1DB954);
   static const shouldTranscode = false;
   static const transcodeBitrate = 320000;
   static const androidStopForegroundOnPause = true;

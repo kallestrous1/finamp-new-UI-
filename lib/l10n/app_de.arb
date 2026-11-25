@@ -3689,10 +3689,6 @@
     "@addSpecialDownloads": {
         "description": "Button on downloads screen which allows adding special downloads, such as all playlists or all favorites."
     },
-    "quickActionBanner": "Schauen Sie sich einige häufig geänderte Einstellungen an!",
-    "@quickActionBanner": {
-        "description": "Banner directing new users to the quick settings, where they can adjust the most commonly used settings"
-    },
     "themeSettingTitle": "App-Farbthema (dunkel/hell)",
     "@themeSettingTitle": {
         "description": "Title for the setting that allows you to override the system theme and force dark or light mode"

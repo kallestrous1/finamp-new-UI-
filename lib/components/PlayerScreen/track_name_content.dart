@@ -1,5 +1,4 @@
 import 'package:finamp/components/AddToPlaylistScreen/add_to_playlist_button.dart';
-import 'package:finamp/components/PlayerScreen/album_chip.dart';
 import 'package:finamp/components/PlayerScreen/artist_chip.dart';
 import 'package:finamp/components/PlayerScreen/player_buttons_more.dart';
 import 'package:finamp/extensions/text_scaler.dart';
@@ -47,7 +46,7 @@ class TrackNameContent extends ConsumerWidget {
                 final isTwoLineMode = controller.shouldShow(PlayerHideable.twoLineTitle);
 
                 final textStyle = TextStyle(
-                  fontSize: 18,
+                  fontSize: 24,
                   height: 1.2,
                   fontWeight: Theme.brightnessOf(context) == Brightness.light ? FontWeight.w500 : FontWeight.w500,
                 );
@@ -115,21 +114,11 @@ class TrackNameContent extends ConsumerWidget {
             Flexible(
               child: ArtistChips(
                 baseItem: trackBaseItemDto,
-                backgroundColor: IconTheme.of(context).color!.withValues(alpha: 0.1),
+                backgroundColor: Colors.transparent,
               ),
             ),
             AddToPlaylistButton(item: trackBaseItemDto, queueItem: currentTrack),
           ],
-        ),
-        Center(
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 280),
-            child: AlbumChips(
-              baseItem: trackBaseItemDto,
-              backgroundColor: IconTheme.of(context).color!.withValues(alpha: 0.1),
-              key: trackBaseItemDto.album == null ? null : ValueKey("${trackBaseItemDto.album}-album"),
-            ),
-          ),
         ),
       ],
     );

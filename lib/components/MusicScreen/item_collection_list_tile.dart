@@ -73,7 +73,7 @@ class ItemCollectionListTile extends ConsumerWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         color: Theme.of(context).textTheme.bodyLarge!.color,
-        fontSize: 15.5,
+        fontSize: 14.5,
         fontWeight: FontWeight.w500,
         height: 1.1,
       ),
@@ -232,7 +232,7 @@ class ItemCollectionListTile extends ConsumerWidget {
               text: subtitle,
               style: TextStyle(
                 color: Theme.of(context).textTheme.bodyMedium!.color!.withValues(alpha: 0.75),
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.w400,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -246,7 +246,7 @@ class ItemCollectionListTile extends ConsumerWidget {
       // get updated context after the theme is applied
       builder: (context) {
         return Container(
-          padding: const EdgeInsets.only(left: 8.0, right: 8.0, top: 6.0),
+          padding: const EdgeInsets.only(left: 8.0, right: 8.0, top: 2.0),
           constraints: const BoxConstraints(maxHeight: TrackListItemTile.defaultTileHeight),
           child: ListTile(
             horizontalTitleGap: TrackListItemTile.defaultTitleGap,
@@ -263,7 +263,7 @@ class ItemCollectionListTile extends ConsumerWidget {
               constraints: const BoxConstraints(maxHeight: TrackListItemTile.defaultTileHeight),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.max,
                 children: [
                   Flexible(fit: FlexFit.loose, flex: 3, child: titleText),

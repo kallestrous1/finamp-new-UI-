@@ -14,7 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../extensions/localizations.dart';
 import '../../services/item_by_id_provider.dart';
 
-const double _itemCollectionCardTextSpacing = 6;
+const double _itemCollectionCardTextSpacing = 2;
 const double queuesHomeSectionWidth = 160;
 const double queuesHomeSectionHeight = 84;
 
@@ -120,7 +120,7 @@ class _ItemCollectionCardText extends ConsumerWidget {
               item.name ?? context.l10n.unknownName,
               overflow: TextOverflow.ellipsis,
               maxLines: 2,
-              style: Theme.of(context).textTheme.bodySmall!.copyWith(fontWeight: FontWeight.w500),
+              style: Theme.of(context).textTheme.bodySmall!.copyWith(fontSize: 12, fontWeight: FontWeight.w500),
               textAlign: onImage ? TextAlign.center : TextAlign.left,
             ),
             if (subtitle != null)
@@ -128,7 +128,7 @@ class _ItemCollectionCardText extends ConsumerWidget {
                 subtitle,
                 overflow: TextOverflow.ellipsis,
                 maxLines: 1,
-                style: Theme.of(context).textTheme.bodySmall,
+                style: Theme.of(context).textTheme.bodySmall!.copyWith(fontSize: 11),
                 textAlign: onImage ? TextAlign.center : TextAlign.left,
               ),
           ],
@@ -185,7 +185,9 @@ class HomeScreenQueueTile extends ConsumerWidget {
               spacing: 0.0,
               children: [
                 Text(
-                  source.name.getLocalized(context.l10n),
+                  source.name.type == QueueItemSourceNameType.musicScreenTracks
+                      ? "All Tracks"
+                      : source.name.getLocalized(context.l10n),
                   style: TextTheme.of(context).bodySmall!.copyWith(fontSize: 12, fontWeight: FontWeight.w500),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -222,9 +224,10 @@ class HomeScreenQueueTile extends ConsumerWidget {
 
 /// This might calculate the width base on the device width in the future, or something similar
 (double, double) calculateItemCollectionCardWidth(WidgetRef ref, {bool forHomeScreen = false}) {
-  final target = ref
+  final configuredTarget = ref
       .watch(forHomeScreen ? finampSettingsProvider.homeScreenImageSize : finampSettingsProvider.gridImageSize)
       .toDouble();
+  final target = forHomeScreen ? configuredTarget * 1.15 : configuredTarget;
   final padding = ((target - 30) / 17.0).clamp(1.0, 10.0);
   return (target - padding, padding);
 }

@@ -3656,10 +3656,6 @@
     },
     "perTabGridMode": "Escolha por separador",
     "showFastScrollerSubtitle": "Mostrar ou esconder a lista de alfabeto à direita dos separadores de música que permite saltar por letras.",
-    "quickActionBanner": "Verificar algumas definições comuns mudadas!",
-    "@quickActionBanner": {
-        "description": "Banner directing new users to the quick settings, where they can adjust the most commonly used settings"
-    },
     "themeSettingTitle": "Tema de cor da aplicação (escuro/claro)",
     "@themeSettingTitle": {
         "description": "Title for the setting that allows you to override the system theme and force dark or light mode"

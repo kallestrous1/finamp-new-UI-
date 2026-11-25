@@ -49,15 +49,15 @@ const lightColorScheme = ColorScheme(
 const darkColorScheme = ColorScheme(
   brightness: Brightness.dark,
   // Primary
-  primary: jellyfinBlueColor,
-  onPrimary: Color(0xFF001E2C),
-  primaryContainer: Color(0xFF004C68),
-  onPrimaryContainer: Color(0xFFC3E7FF),
+  primary: Color(0xFF1DB954),
+  onPrimary: Color(0xFF003910),
+  primaryContainer: Color(0xFF00531C),
+  onPrimaryContainer: Color(0xFF8CF7A1),
   // Secondary
-  secondary: Color(0xFF60B4DD),
-  onSecondary: Color(0xFF112732),
-  secondaryContainer: Color(0xFF206B8C),
-  onSecondaryContainer: Color(0xFFCEEEFF),
+  secondary: Color(0xFF8BD89A),
+  onSecondary: Color(0xFF00391A),
+  secondaryContainer: Color(0xFF005326),
+  onSecondaryContainer: Color(0xFFA6F5B3),
   // Tertiary
   tertiary: Color(0xFFC979E2),
   onTertiary: Color(0xFF3D0050),
@@ -69,10 +69,10 @@ const darkColorScheme = ColorScheme(
   onError: Color(0xFF690005),
   onErrorContainer: Color(0xFFFFDAD6),
   // Background & Surface
-  background: Color(0xFF101315),
+  background: Color(0xFF121212),
   onBackground: Color(0xFFE1E2E5),
-  surface: Color(0xFF101315),
-  surfaceContainerHighest: Color(0xFF111A1B),
+  surface: Color(0xFF121212),
+  surfaceContainerHighest: Color(0xFF282828),
   onSurface: Color(0xFFE1E2E5),
   surfaceVariant: Color(0xFF333A3E),
   onSurfaceVariant: Color(0xFFC0C7CD),
