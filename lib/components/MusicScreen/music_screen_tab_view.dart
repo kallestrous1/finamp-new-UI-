@@ -433,11 +433,18 @@ class _MusicScreenTabViewState extends ConsumerState<MusicScreenTabView>
           );
 
     var showFastScroller = ref.watch(finampSettingsProvider.showFastScroller);
+    final hasRightAlphabet = widget.contentType != ContentType.tracks &&
+        widget.contentType != ContentType.albums &&
+        widget.contentType != ContentType.genericArtists &&
+        widget.contentType != ContentType.performingArtists &&
+        widget.contentType != ContentType.albumArtists &&
+        widget.contentType != ContentType.playlists &&
+        widget.contentType != ContentType.genres;
     return RefreshIndicator(
       onRefresh: () async => _refresh(),
       child:
           showFastScroller &&
-              widget.contentType != ContentType.tracks &&
+              hasRightAlphabet &&
               (widget.sortConfig.sortBy == SortBy.sortName || widget.sortConfig.sortBy == SortBy.albumArtist)
           ? AlphabetList(
               callback: scrollToLetter,

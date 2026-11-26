@@ -38,7 +38,6 @@ class TileAdditionalInfoTypeDropdownListTile extends ConsumerWidget {
       if ([ContentType.tracks].contains(tabContentType)) TileAdditionalInfoType.dateLastPlayed,
       if ([
         ContentType.albums,
-        ContentType.albumArtists,
         ContentType.performingArtists,
         ContentType.playlists,
       ].contains(tabContentType))

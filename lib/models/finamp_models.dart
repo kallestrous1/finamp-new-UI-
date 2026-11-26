@@ -248,7 +248,7 @@ class DefaultSettings {
   static const autoOfflineListenerActive = true;
   static const audioFadeOutDuration = Duration(milliseconds: 0);
   static const audioFadeInDuration = Duration(milliseconds: 0);
-  static const defaultArtistType = ArtistType.albumArtist;
+  static const defaultArtistType = ArtistType.artist;
   static const isLocal = false;
   static const preferLocalNetwork = false;
   static const localNetworkAddress = "http://0.0.0.0:8096";
@@ -303,7 +303,8 @@ class DefaultSettings {
           ContentType.tracks,
           ContentType.albums,
           ContentType.performingArtists,
-          ContentType.albumArtists,
+    // Legacy album artists tab remains in the stored enum for migration only.
+    ContentType.albumArtists,
           ContentType.playlists,
           ContentType.genres,
         },

@@ -1045,47 +1045,10 @@ class QueueService {
   }
 
   Future<void> addToQueue(PlayableSlice slice) async {
-    if (_audioHandler.audioSources.isEmpty) {
-      return _startSlicePlayback(slice: slice, beginPlaying: false);
-    }
-    final baseSlice = await slice.resolve(preShuffle: true);
-    List<jellyfin_models.BaseItemDto> items;
-    final limit = FinampSettingsHelper.finampSettings.playerQueueLimit ?? DefaultSettings.playerQueueLimit;
-    if (baseSlice.items.length > limit) {
-      items = baseSlice.items.safeSliceByLength(0, limit);
-      GlobalSnackbar.message(
-        (context) => context.l10n.oversizedQueueItemTruncated(baseSlice.items.length, items.length),
-      );
-    } else {
-      items = baseSlice.items;
-    }
-
-    try {
-      if (_savedQueueState.isPending) {
-        _savedQueueState = SavedQueueState.saving;
-      }
-      List<FinampQueueItem> queueItems = [];
-      for (final item in items) {
-        queueItems.add(
-          FinampQueueItem(
-            item: await generateMediaItem(item, contextNormalizationGain: slice.source.contextNormalizationGain),
-            source: slice.source,
-            type: QueueItemQueueType.queue,
-          ),
-        );
-      }
-
-      _queueServiceLogger.fine(
-        "Added ${items.length} items to queue from '${slice.source.name}' (${slice.source.type})",
-      );
-
-      await _audioHandler.appendFinampQueueItems(queueItems);
-
-      _buildQueueFromNativePlayerQueue(); // update internal queues
-    } catch (e) {
-      _queueServiceLogger.severe(e);
-      rethrow;
-    }
+    // Items added manually should play before the remaining tracks from the
+    // album or playlist that started playback. The ordinary queue remains the
+    // secondary queue for that automatic continuation.
+    await addToNextUp(slice);
   }
 
   Future<void> addNext(PlayableSlice slice) async {

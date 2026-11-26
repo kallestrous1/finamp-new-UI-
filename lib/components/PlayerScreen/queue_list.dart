@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
@@ -23,7 +24,6 @@ import 'package:finamp/menus/components/radio_mode_menu.dart';
 import 'package:finamp/menus/track_menu.dart';
 import 'package:finamp/models/finamp_models.dart';
 import 'package:finamp/models/jellyfin_models.dart' as jellyfin_models;
-import 'package:finamp/screens/blurred_player_screen_background.dart';
 import 'package:finamp/services/current_album_image_provider.dart';
 import 'package:finamp/services/feedback_helper.dart';
 import 'package:finamp/services/finamp_settings_helper.dart';
@@ -274,7 +274,11 @@ class _QueueListState extends ConsumerState<QueueList> {
   }
 }
 
-Future<dynamic> showQueueBottomSheet(BuildContext context, WidgetRef ref) {
+bool _isQueueBottomSheetOpen = false;
+
+Future<dynamic> showQueueBottomSheet(BuildContext context, WidgetRef ref) async {
+  if (_isQueueBottomSheetOpen) return null;
+  _isQueueBottomSheetOpen = true;
   GlobalKey previousTracksHeaderKey = GlobalKey();
   GlobalKey<JumpToCurrentButtonState> jumpToCurrentKey = GlobalKey();
 
@@ -292,12 +296,22 @@ Future<dynamic> showQueueBottomSheet(BuildContext context, WidgetRef ref) {
           expand: false,
           builder: (context, scrollController) {
             return Scaffold(
+              backgroundColor: Colors.transparent,
               body: Stack(
                 children: [
-                  if (ref.watch(finampSettingsProvider.useCoverAsBackground))
-                    BlurredPlayerScreenBackground(
-                      opacityFactor: Theme.brightnessOf(context) == Brightness.dark ? 1.0 : 0.85,
+                  Positioned.fill(
+                    child: ClipRect(
+                      child: BackdropFilter(
+                        filter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+                        child: ColoredBox(
+                          color: (Theme.of(context).brightness == Brightness.dark
+                                  ? const Color(0xFF242424)
+                                  : const Color(0xFFF4F4F4))
+                              .withValues(alpha: 0.76),
+                        ),
+                      ),
                     ),
+                  ),
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -342,29 +356,34 @@ Future<dynamic> showQueueBottomSheet(BuildContext context, WidgetRef ref) {
     ),
   );
 
-  return showModalBottomSheet(
-    context: context,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24.0))),
-    isScrollControlled: true,
-    enableDrag: true,
-    useSafeArea: true,
-    routeSettings: const RouteSettings(name: QueueList.routeName),
-    constraints: BoxConstraints(maxWidth: double.infinity),
-    clipBehavior: Clip.antiAlias,
-    // Anchor to bottom right sub screen, required for foldables
-    // On book-style foldables, this will anchor to the right half of the screen.
-    // On flip-style foldables, this will anchor to the bottom half of the screen.
-    anchorPoint: Offset(double.maxFinite, double.maxFinite),
-    builder: (context) => LayoutBuilder(
-      builder: (context, constraints) {
-        final double maxWidth = (constraints.maxWidth * 0.9).clamp(640, 900);
-        return ConstrainedBox(
-          constraints: constraints.copyWith(maxWidth: maxWidth),
-          child: menu,
-        );
-      },
-    ),
-  );
+  try {
+    return await showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24.0))),
+      isScrollControlled: true,
+      enableDrag: true,
+      useSafeArea: true,
+      routeSettings: const RouteSettings(name: QueueList.routeName),
+      constraints: BoxConstraints(maxWidth: double.infinity),
+      clipBehavior: Clip.antiAlias,
+      // Anchor to bottom right sub screen, required for foldables
+      // On book-style foldables, this will anchor to the right half of the screen.
+      // On flip-style foldables, this will anchor to the bottom half of the screen.
+      anchorPoint: Offset(double.maxFinite, double.maxFinite),
+      builder: (context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final double maxWidth = (constraints.maxWidth * 0.9).clamp(640, 900);
+          return ConstrainedBox(
+            constraints: constraints.copyWith(maxWidth: maxWidth),
+            child: menu,
+          );
+        },
+      ),
+    );
+  } finally {
+    _isQueueBottomSheetOpen = false;
+  }
 }
 
 class JumpToCurrentButton extends StatefulWidget {

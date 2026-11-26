@@ -56,7 +56,9 @@ class _HomeScreenContentState extends ConsumerState<HomeScreenContent> {
   }
 
   Future<void> _refresh() async {
-    setState(() => _itemsFuture = _loadItems());
+    setState(() {
+      _itemsFuture = _loadItems();
+    });
     await _itemsFuture;
   }
 

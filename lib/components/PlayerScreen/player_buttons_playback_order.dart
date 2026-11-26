@@ -1,3 +1,4 @@
+import 'package:finamp/color_schemes.g.dart';
 import 'package:finamp/components/Shortcuts/global_shortcut_manager.dart';
 import 'package:finamp/components/Shortcuts/music_control_shortcuts.dart';
 import 'package:finamp/l10n/app_localizations.dart';
@@ -27,20 +28,37 @@ class PlayerButtonsPlaybackOrder extends ConsumerWidget {
       builder: (BuildContext context, snapshot) {
         final shortcutHint = GlobalShortcuts.getDisplay(TogglePlaybackOrderIntent);
         final playbackOrderHint = getLocalizedPlaybackOrder(context, _queueService.playbackOrder);
-        return IconButton(
-          tooltip: getStringComponentsInLocaleOrder(context, [
-            playbackOrderHint,
-            if (isDesktop) "($shortcutHint)",
-          ], separator: "\n"),
-          onPressed: () async {
-            FeedbackHelper.feedback(FeedbackType.light);
-            await _queueService.togglePlaybackOrder();
-          },
-          icon: Icon(
-            TablerIcons.arrows_shuffle,
-            color: snapshot.data! == FinampPlaybackOrder.shuffled
-                ? (ref.watch(finampSettingsProvider.accentColor) ?? const Color(0xFF1DB954))
-                : null,
+        final useSystemAccent = ref.watch(finampSettingsProvider.useSystemAccentColor);
+        final accentColor = ref.watch(
+          useSystemAccent ? finampSettingsProvider.systemAccentColor : finampSettingsProvider.accentColor,
+        );
+        final colorScheme = getColorScheme(
+          accentColor,
+          Theme.brightnessOf(context),
+          ref.watch(finampSettingsProvider.amoledTheme),
+        );
+        final isShuffled = snapshot.data! == FinampPlaybackOrder.shuffled;
+        final selectedIndicatorColor = NavigationBarTheme.of(context).indicatorColor ?? colorScheme.secondaryContainer;
+        return SizedBox(
+          width: 40,
+          height: 40,
+          child: IconButton(
+            tooltip: getStringComponentsInLocaleOrder(context, [
+              playbackOrderHint,
+              if (isDesktop) "($shortcutHint)",
+            ], separator: "\n"),
+            style: IconButton.styleFrom(
+              backgroundColor: isShuffled ? selectedIndicatorColor : null,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: () async {
+              FeedbackHelper.feedback(FeedbackType.light);
+              await _queueService.togglePlaybackOrder();
+            },
+            icon: Icon(
+              TablerIcons.arrows_shuffle,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
           ),
         );
       },

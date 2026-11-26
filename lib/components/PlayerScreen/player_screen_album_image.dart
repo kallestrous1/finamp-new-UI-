@@ -86,8 +86,12 @@ class PlayerScreenAlbumImage extends ConsumerWidget {
                   //print(
                   //    "control height is ${MediaQuery.sizeOf(context).height - 53.0 - constraints.maxHeight - 24}");
                   final minPadding = ref.watch(finampSettingsProvider.playerScreenCoverMinimumPadding);
-                  final horizontalPadding = constraints.maxWidth * (minPadding / 100.0);
-                  final verticalPadding = constraints.maxHeight * (minPadding / 100.0);
+                  final coverHorizontalPadding = constraints.maxWidth * ((minPadding + 2) / 100.0);
+                  final progressHorizontalPadding = ((constraints.maxWidth - 260) / 4).clamp(0, 20).toDouble() + 16;
+                  final horizontalPadding = coverHorizontalPadding > progressHorizontalPadding
+                      ? coverHorizontalPadding
+                      : progressHorizontalPadding;
+                  final verticalPadding = constraints.maxHeight * ((minPadding + 2) / 100.0);
                   return Padding(
                     padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: verticalPadding),
                     child: AlbumImage(

@@ -7,6 +7,7 @@ import 'package:finamp/components/Buttons/simple_button.dart';
 import 'package:finamp/components/PlayerScreen/control_area.dart';
 import 'package:finamp/components/PlayerScreen/player_screen_album_image.dart';
 import 'package:finamp/components/PlayerScreen/player_screen_appbar_title.dart';
+import 'package:finamp/components/PlayerScreen/player_buttons_more.dart';
 import 'package:finamp/components/PlayerScreen/player_split_screen_scaffold.dart';
 import 'package:finamp/components/PlayerScreen/queue_button.dart';
 import 'package:finamp/components/PlayerScreen/queue_list.dart';
@@ -19,7 +20,6 @@ import 'package:finamp/menus/output_menu.dart';
 import 'package:finamp/menus/playlist_actions_menu.dart';
 import 'package:finamp/menus/track_menu.dart';
 import 'package:finamp/models/finamp_models.dart';
-import 'package:finamp/screens/blurred_player_screen_background.dart';
 import 'package:finamp/screens/lyrics_screen.dart';
 import 'package:finamp/services/current_track_metadata_provider.dart';
 import 'package:finamp/services/finamp_settings_helper.dart';
@@ -44,6 +44,22 @@ class PlayerScreen extends StatelessWidget {
   const PlayerScreen({super.key});
 
   static const routeName = "/nowplaying";
+
+  static Route<void> createRoute() => PageRouteBuilder<void>(
+    opaque: false,
+    settings: const RouteSettings(name: routeName),
+    pageBuilder: (context, animation, secondaryAnimation) => const PlayerScreen(),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      if (MediaQuery.disableAnimationsOf(context)) return child;
+      if (animation.status == AnimationStatus.reverse) {
+        return FadeTransition(opacity: animation, child: child);
+      }
+      final offsetAnimation = animation.drive(
+        Tween(begin: const Offset(0, 1), end: Offset.zero).chain(CurveTween(curve: Curves.easeInOutQuad)),
+      );
+      return SlideTransition(position: offsetAnimation, child: child);
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +95,7 @@ class PlayerScreen extends StatelessWidget {
           if (snapshot.hasData && snapshot.data!.saveState.isRestoring) {
             return buildLoadingScreen(context, snapshot.data!.saveState);
           } else if (snapshot.hasData && snapshot.data!.currentTrack != null) {
-            return _PlayerScreenContent(playerScreen: this);
+            return const _PlayerScreenContent();
           } else {
             return const SizedBox.shrink();
           }
@@ -175,13 +191,62 @@ class PlayerScreen extends StatelessWidget {
   }
 }
 
-class _PlayerScreenContent extends ConsumerWidget {
-  const _PlayerScreenContent({required this.playerScreen});
-
-  final Widget playerScreen;
+class _PlayerScreenContent extends ConsumerStatefulWidget {
+  const _PlayerScreenContent();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PlayerScreenContent> createState() => _PlayerScreenContentState();
+}
+
+class _PlayerScreenContentState extends ConsumerState<_PlayerScreenContent> {
+  int? _pullPointer;
+  double _lastPointerY = 0;
+  double _pullDownOffset = 0;
+  bool _settlingPullDown = false;
+
+  void _onPointerDown(PointerDownEvent event) {
+    if (FinampSettingsHelper.finampSettings.disableGesture) return;
+    _pullPointer = event.pointer;
+    _lastPointerY = event.position.dy;
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    if (event.pointer != _pullPointer || _settlingPullDown) return;
+    final delta = event.position.dy - _lastPointerY;
+    _lastPointerY = event.position.dy;
+    if (delta == 0) return;
+    setState(() {
+      _pullDownOffset = (_pullDownOffset + delta).clamp(0, 600).toDouble();
+    });
+  }
+
+  void _onPointerEnd(PointerEvent event) {
+    if (event.pointer != _pullPointer) return;
+    _pullPointer = null;
+    _releasePullDown();
+  }
+
+  void _releasePullDown() {
+    if (_pullDownOffset == 0 || _settlingPullDown) return;
+    if (_pullDownOffset >= 140) {
+      if (usingPlayerSplitScreen) {
+        minimizeSplitScreen.value = true;
+      } else {
+        GlobalSnackbar.navigatorState?.maybePop();
+      }
+      return;
+    }
+    setState(() {
+      _pullDownOffset = 0;
+      _settlingPullDown = true;
+    });
+    Future<void>.delayed(const Duration(milliseconds: 220), () {
+      if (mounted) setState(() => _settlingPullDown = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final controller = PlayerHideableController();
 
     final screenOrientation = MediaQuery.orientationOf(context);
@@ -205,15 +270,11 @@ class _PlayerScreenContent extends ConsumerWidget {
         !metadata.hasError;
 
     return SafeArea(
-      bottom: true,
+      bottom: false,
       top: false,
       child: SimpleGestureDetector(
         onVerticalSwipe: (direction) {
-          if (direction == SwipeDirection.down) {
-            if (!FinampSettingsHelper.finampSettings.disableGesture) {
-              Navigator.of(context).pop();
-            }
-          } else if (direction == SwipeDirection.up) {
+          if (direction == SwipeDirection.up) {
             if (!FinampSettingsHelper.finampSettings.disableGesture) {
               showQueueBottomSheet(context, ref);
             }
@@ -222,19 +283,24 @@ class _PlayerScreenContent extends ConsumerWidget {
         onHorizontalSwipe: (direction) {
           if (direction == SwipeDirection.left && isLyricsAvailable) {
             if (!FinampSettingsHelper.finampSettings.disableGesture) {
-              Navigator.of(context).push(
-                _buildSlideRouteTransition(
-                  playerScreen,
-                  const LyricsScreen(),
-                  routeSettings: const RouteSettings(name: LyricsScreen.routeName),
-                ),
-              );
+              Navigator.of(context).push(_buildLyricsRoute());
             }
           }
         },
-        child: ValueListenableBuilder(
-          valueListenable: splitScreenAvailable,
-          builder: (context, allowSplitscreen, _) {
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: _onPointerDown,
+          onPointerMove: _onPointerMove,
+          onPointerUp: _onPointerEnd,
+          onPointerCancel: _onPointerEnd,
+          child: AnimatedSlide(
+            offset: Offset(0, _pullDownOffset / MediaQuery.sizeOf(context).height),
+            duration: Duration(milliseconds: _settlingPullDown ? 220 : 0),
+            curve: Curves.easeOut,
+            child: ValueListenableBuilder(
+              valueListenable: splitScreenAvailable,
+              builder: (context, allowSplitscreen, _) {
+            final currentQueue = ref.watch(QueueService.queueProvider);
             final appbarActions = [
               FinampAppBarBackButton(
                 dismissDirection: AxisDirection.down,
@@ -259,7 +325,7 @@ class _PlayerScreenContent extends ConsumerWidget {
                     });
                     // If we are currently in splitscreen and want to maximize, push a copy of the player screen directly
                     // onto the main navigator.
-                    GlobalSnackbar.navigatorState?.pushNamed(PlayerScreen.routeName);
+                    GlobalSnackbar.navigatorState?.push(PlayerScreen.createRoute());
                   },
                   icon: TablerIcons.arrows_diagonal_2,
                   strokeWidth: 1.5,
@@ -286,6 +352,9 @@ class _PlayerScreenContent extends ConsumerWidget {
                 ),
             ];
             return Scaffold(
+              backgroundColor: Theme.brightnessOf(context) == Brightness.dark
+                  ? const Color(0xFF121212)
+                  : const Color(0xFFFCFDFE),
               appBar: AppBar(
                 backgroundColor: Colors.transparent,
                 systemOverlayStyle: SystemUiOverlayStyle(
@@ -300,10 +369,24 @@ class _PlayerScreenContent extends ConsumerWidget {
                 scrolledUnderElevation: 0.0, // disable tint/shadow when content is scrolled under the app bar
                 centerTitle: true,
                 toolbarHeight: toolbarHeight,
-                title: PlayerScreenAppBarTitle(maxLines: maxToolbarLines),
-                leadingWidth: (isDesktop ? 40.0 : 48.0) * appbarActions.length,
-                leading: Row(children: appbarActions),
-                actions: [],
+                title: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: PlayerScreenAppBarTitle(maxLines: maxToolbarLines),
+                ),
+                leadingWidth: (isDesktop ? 40.0 : 48.0) * appbarActions.length + 12,
+                leading: Padding(
+                  padding: const EdgeInsets.only(left: 12, top: 8),
+                  child: Row(children: appbarActions),
+                ),
+                actions: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, right: 12),
+                    child: PlayerButtonsMore(
+                      item: currentQueue?.currentTrack?.baseItem,
+                      queueItem: currentQueue?.currentTrack,
+                    ),
+                  ),
+                ],
                 titleSpacing: 0.0,
               ),
               // Required for sleep timer input
@@ -311,7 +394,13 @@ class _PlayerScreenContent extends ConsumerWidget {
               extendBodyBehindAppBar: true,
               body: Stack(
                 children: [
-                  if (ref.watch(finampSettingsProvider.useCoverAsBackground)) const BlurredPlayerScreenBackground(),
+                  Positioned.fill(
+                    child: ColoredBox(
+                      color: Theme.brightnessOf(context) == Brightness.dark
+                          ? const Color(0xFF121212)
+                          : const Color(0xFFFCFDFE),
+                    ),
+                  ),
                   SafeArea(
                     minimum: EdgeInsets.only(top: toolbarHeight),
                     child: LayoutBuilder(
@@ -406,44 +495,21 @@ class _PlayerScreenContent extends ConsumerWidget {
                 ],
               ),
             );
-          },
+              },
+            ),
+          ),
         ),
       ),
     );
   }
 
-  // This causes the source widget to blink if it does not have a key set.
-  PageRouteBuilder<SlideTransition> _buildSlideRouteTransition(
-    Widget sourceWidget,
-    Widget targetWidget, {
-    RouteSettings? routeSettings,
-  }) {
-    return PageRouteBuilder(
-      settings: routeSettings,
-      pageBuilder: (context, animation, secondaryAnimation) => targetWidget,
-      transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        if (MediaQuery.disableAnimationsOf(context)) {
-          return child;
-        }
-        const curve = Curves.ease;
-        const beginEnter = Offset(1.0, 0.0);
-        const endEnter = Offset.zero;
-        const beginExit = Offset(0.0, 0.0);
-        const endExit = Offset(-1.0, 0.0);
-
-        final tweenEnter = Tween(begin: beginEnter, end: endEnter);
-        final tweenExit = Tween(begin: beginExit, end: endExit);
-        final curvedAnimation = CurvedAnimation(parent: animation, curve: curve.flipped);
-
-        return Stack(
-          children: [
-            SlideTransition(position: tweenExit.animate(curvedAnimation), child: sourceWidget),
-            SlideTransition(position: tweenEnter.animate(curvedAnimation), child: child),
-          ],
-        );
-      },
-    );
-  }
+  PageRouteBuilder<void> _buildLyricsRoute() => PageRouteBuilder<void>(
+    settings: const RouteSettings(name: LyricsScreen.routeName),
+    transitionDuration: Duration.zero,
+    reverseTransitionDuration: Duration.zero,
+    pageBuilder: (context, animation, secondaryAnimation) => const LyricsScreen(),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) => child,
+  );
 
   Widget _buildBottomActions(
     BuildContext context,
@@ -493,13 +559,7 @@ class _PlayerScreenContent extends ConsumerWidget {
                   iconColor: Theme.of(context).colorScheme.onSurface,
                   showText: false,
                   onPressed: () {
-                    Navigator.of(context).push(
-                      _buildSlideRouteTransition(
-                        playerScreen,
-                        const LyricsScreen(),
-                        routeSettings: const RouteSettings(name: LyricsScreen.routeName),
-                      ),
-                    );
+                    Navigator.of(context).push(_buildLyricsRoute());
                   },
                 ),
               ),

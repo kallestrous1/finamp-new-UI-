@@ -1,24 +1,22 @@
-import 'dart:io';
-
 import 'package:finamp/components/HomeScreen/finamp_music_screen_header.dart';
 import 'package:finamp/components/HomeScreen/home_screen_content.dart';
 import 'package:finamp/components/MusicScreen/artist_type_selection_row.dart';
 import 'package:finamp/components/MusicScreen/item_wrapper.dart';
 import 'package:finamp/components/MusicScreen/music_screen_tab_view.dart';
+import 'package:finamp/components/AlbumScreen/track_list_tile.dart';
 import 'package:finamp/components/MusicScreen/sort_and_filter_row.dart';
 import 'package:finamp/components/global_snackbar.dart';
 import 'package:finamp/components/now_playing_bar.dart';
 import 'package:finamp/extensions/localizations.dart';
 import 'package:finamp/l10n/app_localizations.dart';
-import 'package:finamp/menus/music_screen_drawer.dart';
 import 'package:finamp/models/finamp_models.dart';
 import 'package:finamp/models/music_models.dart';
 import 'package:finamp/services/audio_service_helper.dart';
 import 'package:finamp/services/finamp_settings_helper.dart';
 import 'package:finamp/services/finamp_user_helper.dart';
 import 'package:finamp/services/item_by_id_provider.dart';
-import 'package:finamp/services/jellyfin_api_helper.dart';
 import 'package:finamp/services/music_providers.dart';
+import 'package:finamp/screens/settings_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,6 +48,7 @@ class MusicScreen extends ConsumerStatefulWidget {
 
 class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderStateMixin {
   bool isSearching = false;
+  bool isAccountPage = false;
   TextEditingController textEditingController = TextEditingController();
   String? searchQuery;
   final Map<ContentType, MusicRefreshCallback> refreshMap = {};
@@ -58,8 +57,6 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
   TabController? _tabController;
 
   final _audioServiceHelper = GetIt.instance<AudioServiceHelper>();
-  final _jellyfinApiHelper = GetIt.instance<JellyfinApiHelper>();
-
   QueueItemSource get musicScreenSource => QueueItemSource.rawId(
     type: ref.watch(finampSettingsProvider.onlyShowFavorites)
         ? QueueItemSourceType.favorites
@@ -144,43 +141,6 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
         },
         child: const Icon(TablerIcons.arrows_shuffle),
       );
-    } else if ([ContentType.genericArtists, ContentType.albums, ContentType.genres].contains(currentTab)) {
-      return FloatingActionButton(
-        tooltip: AppLocalizations.of(context)!.startMix,
-        onPressed: () async {
-          try {
-            switch (currentTab) {
-              // TODO should this distinguish between artist types somehow?
-              case _ when currentTab.isArtist:
-                if (_jellyfinApiHelper.selectedMixArtists.isEmpty) {
-                  GlobalSnackbar.message((scaffold) => AppLocalizations.of(context)!.startMixNoTracksArtist);
-                } else {
-                  await _audioServiceHelper.startInstantMixForArtists(_jellyfinApiHelper.selectedMixArtists);
-                  _jellyfinApiHelper.clearArtistMixBuilderList();
-                }
-                break;
-              case ContentType.albums:
-                if (_jellyfinApiHelper.selectedMixAlbums.isEmpty) {
-                  GlobalSnackbar.message((scaffold) => AppLocalizations.of(context)!.startMixNoTracksAlbum);
-                } else {
-                  await _audioServiceHelper.startInstantMixForAlbums(_jellyfinApiHelper.selectedMixAlbums);
-                }
-                break;
-              case ContentType.genres:
-                if (_jellyfinApiHelper.selectedMixGenres.isEmpty) {
-                  GlobalSnackbar.message((scaffold) => AppLocalizations.of(context)!.startMixNoTracksGenre);
-                } else {
-                  await _audioServiceHelper.startInstantMixForGenres(_jellyfinApiHelper.selectedMixGenres);
-                }
-                break;
-              default:
-            }
-          } catch (e) {
-            GlobalSnackbar.error(e);
-          }
-        },
-        child: const Icon(TablerIcons.category_2),
-      );
     } else {
       return null;
     }
@@ -226,6 +186,8 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
     refreshMap[sortedTabs.elementAt(_tabController!.index)] = MusicRefreshCallback();
     final selectedBottomNavIndex = isSearching
         ? 1
+        : isAccountPage
+        ? 3
         : sortedTabs.elementAt(_tabController!.index) == ContentType.home
         ? 0
         : 2;
@@ -242,21 +204,23 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
       },
       child: Scaffold(
         extendBody: false,
-        appBar: isSearching ? null : FinampMusicScreenHeader(
-          singleTabConfig: widget.singleTabConfig,
-          sortedTabs: sortedTabs.toList(),
-          tabController: _tabController,
-          onSearch: null,
-          onStopSearch: _stopSearching,
-          onUpdateSearchQuery: (value) {
-            setState(() {
-              searchQuery = value;
-            });
-          },
-          refreshTab: () => refreshTab(sortedTabs.elementAt(_tabController!.index)),
-          textEditingController: textEditingController,
-          isSearching: false,
-        ),
+        appBar: isSearching || isAccountPage
+            ? null
+            : FinampMusicScreenHeader(
+                singleTabConfig: widget.singleTabConfig,
+                sortedTabs: sortedTabs.toList(),
+                tabController: _tabController,
+                onSearch: null,
+                onStopSearch: _stopSearching,
+                onUpdateSearchQuery: (value) {
+                  setState(() {
+                    searchQuery = value;
+                  });
+                },
+                refreshTab: () => refreshTab(sortedTabs.elementAt(_tabController!.index)),
+                textEditingController: textEditingController,
+                isSearching: false,
+              ),
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -267,42 +231,52 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
                 NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
                 NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
                 NavigationDestination(icon: Icon(Icons.library_music_outlined), label: 'Library'),
+                NavigationDestination(icon: Icon(Icons.account_circle_outlined), label: 'Account'),
               ],
               selectedIndex: selectedBottomNavIndex,
               onDestinationSelected: (index) {
                 if (index == 0) {
                   _stopSearching();
+                  setState(() => isAccountPage = false);
                   final homeIndex = sortedTabs.toList().indexOf(ContentType.home);
                   if (homeIndex >= 0) _tabController!.animateTo(homeIndex);
                 } else if (index == 1) {
                   setState(() {
+                    isAccountPage = false;
                     isSearching = true;
                     searchQuery = '';
                     textEditingController.clear();
                   });
-                } else {
+                } else if (index == 2) {
                   _stopSearching();
+                  setState(() => isAccountPage = false);
                   final libraryIndex = sortedTabs.toList().indexOf(ContentType.albums);
                   if (libraryIndex >= 0) _tabController!.animateTo(libraryIndex);
+                } else {
+                  _stopSearching();
+                  setState(() => isAccountPage = true);
                 }
               },
             ),
           ],
         ),
-        drawerEnableOpenDragGesture: widget.showHeader,
-        drawer: widget.showHeader ? const MusicScreenDrawer() : null,
-        floatingActionButton: Padding(
-          padding: EdgeInsets.only(right: ref.watch(finampSettingsProvider.showFastScroller) ? 24.0 : 8.0),
-          child: getFloatingActionButton(sortedTabs.toList()),
-        ),
+        drawerEnableOpenDragGesture: false,
+        drawer: null,
+        floatingActionButton: isSearching || isAccountPage
+            ? null
+            : Padding(
+                padding: EdgeInsets.only(right: ref.watch(finampSettingsProvider.showFastScroller) ? 24.0 : 8.0),
+                child: getFloatingActionButton(sortedTabs.toList()),
+              ),
         body: Builder(
           builder: (context) {
+            if (isAccountPage) return const SettingsScreen(embedded: true);
             if (isSearching) {
               final query = searchQuery?.trim() ?? '';
               return Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    padding: const EdgeInsets.fromLTRB(16, 30, 16, 4),
                     child: SizedBox(
                       height: 40,
                       child: TextField(
@@ -332,23 +306,53 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
                   Expanded(
                     child: query.isEmpty
                         ? const SizedBox.shrink()
-                        : ref.watch(globalSearchProvider(query, includeTracks: true)).when(
-                            loading: () => const Center(child: CircularProgressIndicator()),
-                            error: (error, stack) => Center(child: Text(error.toString())),
-                            data: (items) {
-                              final results = items.where((item) => switch (BaseItemDtoType.fromItem(item)) {
-                                BaseItemDtoType.track ||
-                                BaseItemDtoType.playlist ||
-                                BaseItemDtoType.artist ||
-                                BaseItemDtoType.album => true,
-                                _ => false,
-                              }).toList();
-                              return ListView.builder(
-                                itemCount: results.length,
-                                itemBuilder: (context, index) => ItemWrapper(item: results[index]),
-                              );
-                            },
-                          ),
+                        : ref
+                              .watch(globalSearchProvider(query, includeTracks: true))
+                              .when(
+                                loading: () => const Center(child: CircularProgressIndicator()),
+                                error: (error, stack) => Center(child: Text(error.toString())),
+                                data: (items) {
+                                  final results = items
+                                      .where(
+                                        (item) => switch (BaseItemDtoType.fromItem(item)) {
+                                          BaseItemDtoType.track ||
+                                          BaseItemDtoType.playlist ||
+                                          BaseItemDtoType.artist ||
+                                          BaseItemDtoType.album => true,
+                                          _ => false,
+                                        },
+                                      )
+                                      .toList();
+                                  return ListView.builder(
+                                    itemCount: results.length,
+                                itemBuilder: (context, index) {
+                                  final item = results[index];
+                                  if (BaseItemDtoType.fromItem(item) != BaseItemDtoType.track) {
+                                    return ItemWrapper(item: item);
+                                  }
+                                  return Dismissible(
+                                    key: ValueKey('search-track-${item.id}'),
+                                    direction: DismissDirection.startToEnd,
+                                    background: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(left: 24),
+                                        child: Icon(
+                                          Icons.queue_music,
+                                          color: Theme.of(context).colorScheme.primary,
+                                        ),
+                                      ),
+                                    ),
+                                    confirmDismiss: (_) => onConfirmPlayableDismiss(
+                                      followUpAction: ItemSwipeActions.addToQueue,
+                                      item: Track.fromItem(item),
+                                    ),
+                                    child: ItemWrapper(item: item),
+                                  );
+                                },
+                                  );
+                                },
+                              ),
                   ),
                 ],
               );
@@ -436,37 +440,6 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
                 );
               }).toList(),
             );
-
-            // This tracks whether the latest scroll was the tabbar or a child widget.
-            // The drawer open gesture ignores the gesture arena because it always looses to the tab view, and instead
-            // uses this variable and a check of the tab index to determine when to fire.
-            bool tabbarScrolling = false;
-
-            if (Platform.isAndroid || Platform.isIOS) {
-              return TransparentRightSwipeDetector(
-                action: (wonArena) {
-                  if (_tabController?.index == 0 &&
-                      (wonArena || tabbarScrolling) &&
-                      !ref.watch(finampSettingsProvider.disableGesture)) {
-                    Scaffold.of(context).openDrawer();
-                    // showFinampMainMenu(context: context);
-                  }
-                },
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: (notification) {
-                    if (notification is ScrollStartNotification) {
-                      if (notification.depth == 0) {
-                        tabbarScrolling = true;
-                      } else {
-                        tabbarScrolling = false;
-                      }
-                    }
-                    return false;
-                  },
-                  child: child,
-                ),
-              );
-            }
 
             return child;
           },

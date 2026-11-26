@@ -12,7 +12,6 @@ import 'package:finamp/screens/downloads_screen.dart';
 import 'package:finamp/screens/logs_screen.dart';
 import 'package:finamp/screens/playback_history_screen.dart';
 import 'package:finamp/screens/queue_restore_screen.dart';
-import 'package:finamp/screens/settings_screen.dart';
 import 'package:finamp/services/downloads_service.dart';
 import 'package:finamp/services/finamp_settings_helper.dart';
 import 'package:finamp/services/finamp_user_helper.dart';
@@ -205,15 +204,6 @@ class MusicScreenDrawer extends ConsumerWidget {
                               ),
                               title: Text(AppLocalizations.of(context)!.logs, style: TextStyle(fontSize: 15.0)),
                               onTap: () => Navigator.of(context).pushNamed(LogsScreen.routeName),
-                              dense: true,
-                            ),
-                            ListTile(
-                              leading: const Padding(
-                                padding: EdgeInsets.only(right: 16),
-                                child: Icon(Icons.settings, size: 20.0),
-                              ),
-                              title: Text(AppLocalizations.of(context)!.settings, style: TextStyle(fontSize: 15.0)),
-                              onTap: () => Navigator.of(context).pushNamed(SettingsScreen.routeName),
                               dense: true,
                             ),
                           ],

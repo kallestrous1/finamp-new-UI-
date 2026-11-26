@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:finamp/components/padded_custom_scrollview.dart';
 import 'package:finamp/menus/components/menu_item_info_header.dart';
@@ -30,6 +31,7 @@ Future<T?> showThemedBottomSheet<T>({
   double minDraggableHeight = 0.6,
   bool showDragHandle = true,
   bool useRootNavigator = false,
+  bool useCoverBackground = true,
 }) async {
   FeedbackHelper.feedback(FeedbackType.selection);
   bool useDefaultTheme = false;
@@ -39,9 +41,11 @@ Future<T?> showThemedBottomSheet<T>({
     buildWrapper: buildWrapper,
     minDraggableHeight: minDraggableHeight,
     showDragHandle: showDragHandle,
+    useCoverBackground: useCoverBackground,
   );
   return await showModalBottomSheet<T>(
     context: context,
+    backgroundColor: Colors.transparent,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20.0))),
     isScrollControlled: true,
     clipBehavior: Clip.hardEdge,
@@ -77,12 +81,14 @@ class ThemedBottomSheet extends ConsumerStatefulWidget {
     this.buildWrapper,
     required this.minDraggableHeight,
     required this.showDragHandle,
+    required this.useCoverBackground,
   });
 
   final SliverBuilder? buildSlivers;
   final WrapperBuilder? buildWrapper;
   final double minDraggableHeight;
   final bool showDragHandle;
+  final bool useCoverBackground;
 
   static double calculateStackHeight({
     required BuildContext context,
@@ -127,9 +133,18 @@ class _ThemedBottomSheetState extends ConsumerState<ThemedBottomSheet> {
             child = buildInternal(height, slivers);
           }
           final colorScheme = ColorScheme.of(context);
-          return Material(
-            color: ElevationOverlay.applySurfaceTint(colorScheme.surface, colorScheme.surfaceTint, 1),
-            child: child,
+          return ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+              child: Material(
+                color: (colorScheme.brightness == Brightness.dark
+                        ? const Color(0xFF242424)
+                        : const Color(0xFFF4F4F4))
+                    .withValues(alpha: 0.76),
+                child: child,
+              ),
+            ),
           );
         },
       ),
@@ -176,7 +191,8 @@ class _ThemedBottomSheetState extends ConsumerState<ThemedBottomSheet> {
     var scrollview = PaddedCustomScrollview(controller: scrollController, slivers: slivers);
     return Stack(
       children: [
-        if (ref.watch(finampSettingsProvider.useCoverAsBackground)) const BlurredPlayerScreenBackground(),
+        if (widget.useCoverBackground && ref.watch(finampSettingsProvider.useCoverAsBackground))
+          const BlurredPlayerScreenBackground(),
         widget.showDragHandle
             ? Column(
                 children: [

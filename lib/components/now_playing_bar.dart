@@ -157,29 +157,7 @@ class NowPlayingBar extends ConsumerWidget {
 
   static Future<void> openPlayerScreen() async {
     minimizeSplitScreen.value = false;
-    await GlobalSnackbar.navigatorState?.push(
-      PageRouteBuilder<void>(
-        pageBuilder: (context, animation, secondaryAnimation) => const PlayerScreen(),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          if (MediaQuery.disableAnimationsOf(context)) {
-            return child;
-          }
-          const begin = Offset(0.0, 1.0);
-          const end = Offset.zero;
-
-          var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: Curves.easeInOutQuad));
-          var offsetAnimation = animation.drive(tween);
-
-          if (animation.status == AnimationStatus.reverse) {
-            // dismiss animation
-            return FadeTransition(opacity: animation, child: child);
-          } else {
-            return SlideTransition(position: offsetAnimation, child: child);
-          }
-        },
-        settings: const RouteSettings(name: PlayerScreen.routeName),
-      ),
-    );
+    await GlobalSnackbar.navigatorState?.push(PlayerScreen.createRoute());
   }
 
   Widget buildNowPlayingBar(WidgetRef ref, FinampQueueItem currentTrack) {

@@ -1,6 +1,5 @@
 import 'package:finamp/components/AddToPlaylistScreen/add_to_playlist_button.dart';
 import 'package:finamp/components/PlayerScreen/artist_chip.dart';
-import 'package:finamp/components/PlayerScreen/player_buttons_more.dart';
 import 'package:finamp/extensions/text_scaler.dart';
 import 'package:finamp/l10n/app_localizations.dart';
 import 'package:finamp/models/jellyfin_models.dart' as jellyfin_models;
@@ -32,8 +31,8 @@ class TrackNameContent extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: constraints.maxWidth - padding),
+        SizedBox(
+          width: constraints.maxWidth - padding,
           child: Semantics.fromProperties(
             properties: SemanticsProperties(
               label: "${currentTrack.item.title} (${AppLocalizations.of(context)!.title})",
@@ -73,17 +72,18 @@ class TrackNameContent extends ConsumerWidget {
                       id: ValueKey(currentTrack.item.id),
                       text: text,
                       style: textStyle,
-                      alignment: TextAlign.center,
+                    alignment: TextAlign.left,
                     ),
                   );
                 } else if (isTwoLineMode) {
                   return SizedBox(
                     height: 46 + 2 * MediaQuery.textScalerOf(context).heightAdjustment(18, heightFactor: 1.2),
-                    child: Center(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
                       child: Text(
                         text,
                         style: textStyle,
-                        textAlign: TextAlign.center,
+                        textAlign: TextAlign.left,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -95,7 +95,7 @@ class TrackNameContent extends ConsumerWidget {
                     style: textStyle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
+                    textAlign: TextAlign.left,
                   );
                 }
               },
@@ -106,15 +106,12 @@ class TrackNameContent extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            PlayerButtonsMore(
-              item: trackBaseItemDto,
-              queueItem: currentTrack,
-              showHiddenPlayerActions: !controller.shouldShow(PlayerHideable.bottomActions),
-            ),
             Flexible(
               child: ArtistChips(
                 baseItem: trackBaseItemDto,
                 backgroundColor: Colors.transparent,
+                showImages: false,
+                horizontalPadding: 0,
               ),
             ),
             AddToPlaylistButton(item: trackBaseItemDto, queueItem: currentTrack),
@@ -125,7 +122,7 @@ class TrackNameContent extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        double padding = ((constraints.maxWidth - 260) / 4).clamp(0, 20);
+        double padding = ((constraints.maxWidth - 260) / 4).clamp(0, 20) + 16;
         return Padding(
           padding: EdgeInsets.only(left: padding, right: padding, bottom: 4.0),
           child: getContent(constraints, padding),

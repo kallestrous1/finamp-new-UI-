@@ -66,6 +66,7 @@ Future<void> showModalTrackMenu({
     context: context,
     item: item,
     routeName: TrackMenu.routeName,
+    useCoverBackground: false,
     buildWrapper: (context, dragController, childBuilder) {
       return TrackMenu(
         key: ValueKey(item.id),

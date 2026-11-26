@@ -1,6 +1,8 @@
 import 'package:finamp/components/SettingsScreen/logout_list_tile.dart';
-import 'package:finamp/components/finamp_app_bar_back_button.dart';
 import 'package:finamp/components/finamp_icon.dart';
+import 'package:finamp/components/MusicScreen/offline_mode_status_label.dart';
+import 'package:finamp/components/MusicScreen/offline_mode_switch_list_tile.dart';
+import 'package:finamp/components/MusicScreen/view_list_tile.dart';
 import 'package:finamp/l10n/app_localizations.dart';
 import 'package:finamp/menus/client_certificate_authentication_menu.dart';
 import 'package:finamp/menus/quick_connect_authorization_menu.dart';
@@ -8,18 +10,22 @@ import 'package:finamp/menus/server_sharing_menu.dart';
 import 'package:finamp/screens/accessibility_settings_screen.dart';
 import 'package:finamp/screens/audio_service_settings_screen.dart';
 import 'package:finamp/screens/downloads_settings_screen.dart';
+import 'package:finamp/screens/downloads_screen.dart';
 import 'package:finamp/screens/home_screen_settings_screen.dart';
 import 'package:finamp/screens/interaction_settings_screen.dart';
 import 'package:finamp/screens/language_selection_screen.dart';
 import 'package:finamp/screens/layout_settings_screen.dart';
 import 'package:finamp/screens/network_settings_screen.dart';
 import 'package:finamp/screens/playback_reporting_settings_screen.dart';
+import 'package:finamp/screens/playback_history_screen.dart';
+import 'package:finamp/screens/queue_restore_screen.dart';
 import 'package:finamp/screens/quick_settings_screen.dart';
 import 'package:finamp/screens/transcoding_settings_screen.dart';
 import 'package:finamp/screens/view_selector.dart';
 import 'package:finamp/screens/volume_normalization_settings_screen.dart';
 import 'package:finamp/services/client_certificate_installer.dart';
 import 'package:finamp/services/finamp_settings_helper.dart';
+import 'package:finamp/services/finamp_user_helper.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -30,7 +36,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.embedded = false});
+
+  final bool embedded;
 
   static const routeName = "/settings";
 
@@ -47,8 +55,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(AppLocalizations.of(context)!.settings),
-        leading: FinampAppBarBackButton(),
+        automaticallyImplyLeading: false,
+        titleSpacing: 16,
+        title: Text(
+          AppLocalizations.of(context)!.settings,
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: 26),
+        ),
         actions: [
           FinampSettingsHelper.makeSettingsResetButtonWithDialog(
             context,
@@ -137,6 +149,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 200.0),
         children: [
+          const OfflineModeSwitchListTile(),
+          const OfflineModeStatusLabel(),
+          ListTile(
+            leading: const Icon(Icons.file_download),
+            title: Text(AppLocalizations.of(context)!.downloads),
+            onTap: () => Navigator.of(context).pushNamed(DownloadsScreen.routeName),
+          ),
+          ListTile(
+            leading: const Icon(TablerIcons.clock),
+            title: Text(AppLocalizations.of(context)!.playbackHistory),
+            onTap: () => Navigator.of(context).pushNamed(PlaybackHistoryScreen.routeName),
+          ),
+          ListTile(
+            leading: const Icon(Icons.auto_delete),
+            title: Text(AppLocalizations.of(context)!.queuesScreen),
+            onTap: () => Navigator.of(context).pushNamed(QueueRestoreScreen.routeName),
+          ),
+          if (ref.watch(FinampUserHelper.finampCurrentUserProvider) case final user?) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Text(
+                AppLocalizations.of(context)!.activeLibraries,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            ...user.views.values.map((view) => ViewListTile(key: ValueKey(view.id), view: view)),
+          ],
+          const Divider(),
           ListTile(
             leading: const Icon(TablerIcons.sparkles),
             title: Text(AppLocalizations.of(context)!.quickSettingsScreen),
@@ -237,6 +277,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const LogoutListTile(),
         ],
+      ),
+      bottomNavigationBar: widget.embedded ? null : NavigationBar(
+        selectedIndex: 3,
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
+          NavigationDestination(icon: Icon(Icons.library_music_outlined), label: 'Library'),
+          NavigationDestination(icon: Icon(Icons.account_circle_outlined), label: 'Account'),
+        ],
+        onDestinationSelected: (index) {
+          if (!widget.embedded && index != 3) Navigator.of(context).pop();
+        },
       ),
     );
   }

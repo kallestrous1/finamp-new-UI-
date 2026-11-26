@@ -550,6 +550,21 @@ void _migrateHomescreen() {
 
   var changed = false;
 
+  // Present one Artists tab backed by performing artists. Older versions
+  // exposed album artists and performing artists as separate tabs.
+  if (finampSettings.defaultArtistType != ArtistType.artist) {
+    finampSettings.defaultArtistType = ArtistType.artist;
+    changed = true;
+  }
+  if (finampSettings.showTabs[ContentType.albumArtists] != false) {
+    finampSettings.showTabs[ContentType.albumArtists] = false;
+    changed = true;
+  }
+  if (finampSettings.showTabs[ContentType.performingArtists] != false) {
+    finampSettings.showTabs[ContentType.performingArtists] = false;
+    changed = true;
+  }
+
   if (!finampSettings.tabOrder.contains(ContentType.home)) {
     finampSettings.tabOrder = [ContentType.home, ...finampSettings.tabOrder.whereNot((e) => e == ContentType.home)];
     finampSettings.showTabs[ContentType.home] = true;
@@ -1044,7 +1059,6 @@ class FinampApp extends ConsumerWidget {
         AlbumScreen.routeName: (context) => const AlbumScreen(),
         ArtistScreen.routeName: (context) => const ArtistScreen(),
         GenreScreen.routeName: (context) => const GenreScreen(),
-        PlayerScreen.routeName: (context) => const PlayerScreen(key: ValueKey(PlayerScreen.routeName)),
         DownloadsScreen.routeName: (context) => const DownloadsScreen(),
         ActiveDownloadsScreen.routeName: (context) => const ActiveDownloadsScreen(),
         PlaybackHistoryScreen.routeName: (context) => const PlaybackHistoryScreen(),
@@ -1076,6 +1090,10 @@ class FinampApp extends ConsumerWidget {
             PlaylistEditScreen(playlist: ModalRoute.settingsOf(context)!.arguments as BaseItemDto),
         QuickSettingsScreen.routeName: (context) => const QuickSettingsScreen(),
         //ShowAllScreen.routeName: (context) => const ShowAllScreen(),
+      },
+      onGenerateRoute: (settings) {
+        if (settings.name == PlayerScreen.routeName) return PlayerScreen.createRoute();
+        return null;
       },
       initialRoute: SplashScreen.routeName,
       navigatorObservers: [SplitScreenNavigatorObserver(), KeepScreenOnObserver()],

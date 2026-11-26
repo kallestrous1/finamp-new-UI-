@@ -33,12 +33,22 @@ Future<BaseItemDto?> artistItem(Ref ref, BaseItemId id) async {
 }
 
 class ArtistChips extends StatelessWidget {
-  const ArtistChips({super.key, this.backgroundColor, this.color, this.baseItem, this.artistType = ArtistType.artist});
+  const ArtistChips({
+    super.key,
+    this.backgroundColor,
+    this.color,
+    this.baseItem,
+    this.artistType = ArtistType.artist,
+    this.showImages = true,
+    this.horizontalPadding = 6,
+  });
 
   final BaseItemDto? baseItem;
   final Color? backgroundColor;
   final Color? color;
   final ArtistType artistType;
+  final bool showImages;
+  final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -56,13 +66,23 @@ class ArtistChips extends StatelessWidget {
           runSpacing: 4.0,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: filteredArtists.isEmpty
-              ? [ArtistChip(backgroundColor: backgroundColor, color: color, artist: null, key: const ValueKey(null))]
+              ? [
+                  ArtistChip(
+                    backgroundColor: backgroundColor,
+                    color: color,
+                    artist: null,
+                    horizontalPadding: horizontalPadding,
+                    key: const ValueKey(null),
+                  ),
+                ]
               : List.generate(filteredArtists.length, (index) {
                   final currentArtist = filteredArtists[index];
 
                   return ArtistChip(
                     backgroundColor: backgroundColor,
                     color: color,
+                    showImage: showImages,
+                    horizontalPadding: horizontalPadding,
                     artist: BaseItemDto(id: currentArtist.id, name: currentArtist.name, type: "MusicArtist"),
                     key: ValueKey(currentArtist.id),
                   );
@@ -74,9 +94,18 @@ class ArtistChips extends StatelessWidget {
 }
 
 class ArtistChip extends ConsumerWidget {
-  const ArtistChip({super.key, this.backgroundColor, this.color, this.artist});
+  const ArtistChip({
+    super.key,
+    this.backgroundColor,
+    this.color,
+    this.artist,
+    this.showImage = true,
+    this.horizontalPadding = 6,
+  });
 
   final BaseItemDto? artist;
+  final bool showImage;
+  final double horizontalPadding;
   final Color? backgroundColor;
   final Color? color;
 
@@ -85,21 +114,27 @@ class ArtistChip extends ConsumerWidget {
     final localBackgroundColor = backgroundColor ?? _defaultBackgroundColour;
     final localColor = color ?? Theme.of(context).textTheme.bodySmall?.color ?? Colors.white;
     final BaseItemDto? localArtist;
-    if (artist != null && ref.watch(finampSettingsProvider.showArtistChipImage)) {
+    if (artist != null && showImage && ref.watch(finampSettingsProvider.showArtistChipImage)) {
       localArtist = ref.watch(artistItemProvider(artist!.id)).valueOrNull ?? artist;
     } else {
       localArtist = artist;
     }
-    return _ArtistChipContent(item: localArtist, backgroundColor: localBackgroundColor, color: localColor);
+    return _ArtistChipContent(
+      item: localArtist,
+      backgroundColor: localBackgroundColor,
+      color: localColor,
+      horizontalPadding: horizontalPadding,
+    );
   }
 }
 
 class _ArtistChipContent extends StatelessWidget {
-  const _ArtistChipContent({required this.item, required this.backgroundColor, required this.color});
+  const _ArtistChipContent({required this.item, required this.backgroundColor, required this.color, this.horizontalPadding = 6});
 
   final BaseItemDto? item;
   final Color backgroundColor;
   final Color color;
+  final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +165,7 @@ class _ArtistChipContent extends StatelessWidget {
                   ),
                 Center(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
                     child: Text(
                       name ?? AppLocalizations.of(context)!.unknownArtist,
                       style: TextStyle(color: color, overflow: TextOverflow.ellipsis),

@@ -101,8 +101,32 @@ ColorScheme getColorScheme(Color? color, Brightness brightness, bool amoledTheme
     );
   }
 
+  // Accent colors should affect controls and highlights, never tint the dark
+  // app background and surfaces. Keep these neutral regardless of the seed.
+  if (brightness == Brightness.dark) {
+    scheme = scheme.copyWith(
+      background: const Color(0xFF121212),
+      surface: const Color(0xFF121212),
+      surfaceContainerLowest: const Color(0xFF0D0D0D),
+      surfaceContainerLow: const Color(0xFF171717),
+      surfaceContainer: const Color(0xFF1E1E1E),
+      surfaceContainerHigh: const Color(0xFF242424),
+      surfaceContainerHighest: const Color(0xFF282828),
+      surfaceVariant: const Color(0xFF333333),
+    );
+  }
+
   if (amoledTheme && brightness == Brightness.dark) {
-    scheme = scheme.copyWith(background: Color(0xFF000000), surface: Color(0xFF000000));
+    scheme = scheme.copyWith(
+      background: const Color(0xFF000000),
+      surface: const Color(0xFF000000),
+      surfaceContainerLowest: const Color(0xFF000000),
+      surfaceContainerLow: const Color(0xFF000000),
+      surfaceContainer: const Color(0xFF000000),
+      surfaceContainerHigh: const Color(0xFF000000),
+      surfaceContainerHighest: const Color(0xFF000000),
+      surfaceVariant: const Color(0xFF000000),
+    );
   }
 
   return scheme;

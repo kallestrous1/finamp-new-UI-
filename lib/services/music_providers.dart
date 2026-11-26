@@ -36,7 +36,6 @@ Future<List<BaseItemDto>> globalSearch(Ref ref, String searchTerm, {required boo
     searchTerm: searchTerm,
     limit: 30,
   );
-  // TODO handle album artists?
   final artistFuture = jellyfinApiHelper.getItems(
     includeItemTypes: [BaseItemDtoType.artist.jellyfinName].join(","),
     recursive: false,
@@ -52,13 +51,46 @@ Future<List<BaseItemDto>> globalSearch(Ref ref, String searchTerm, {required boo
     limit: 10,
   );
   final values = await Future.wait([baseFuture, artistFuture, genreFuture]);
-  final out = <BaseItemDto>[];
-  for (var val in values) {
-    if (val != null) {
-      out.addAll(val);
+  final artists = values[1] ?? const <BaseItemDto>[];
+  final currentView = GetIt.instance<FinampUserHelper>().currentUser?.currentView;
+  final artistContentFutures = <Future<List<BaseItemDto>?>>[];
+  for (final artist in artists.take(5)) {
+    for (final artistType in ArtistType.values) {
+      artistContentFutures.addAll([
+        jellyfinApiHelper.getItems(
+          parentItem: artist,
+          libraryFilter: currentView?.id,
+          artistType: artistType,
+          includeItemTypes: BaseItemDtoType.album.jellyfinName,
+          recursive: true,
+          limit: 5,
+        ),
+        jellyfinApiHelper.getItems(
+          parentItem: artist,
+          libraryFilter: currentView?.id,
+          artistType: artistType,
+          includeItemTypes: BaseItemDtoType.track.jellyfinName,
+          recursive: true,
+          limit: 5,
+        ),
+      ]);
     }
   }
-  return out;
+  final artistContent = await Future.wait(artistContentFutures);
+  final distinct = <String, BaseItemDto>{};
+  for (var val in values) {
+    if (val != null) {
+      for (final item in val) {
+        distinct[item.id.toString()] = item;
+      }
+    }
+  }
+  for (final result in artistContent) {
+    for (final item in result ?? const <BaseItemDto>[]) {
+      distinct[item.id.toString()] = item;
+    }
+  }
+  return distinct.values.toList();
 }
 
 @Riverpod(keepAlive: true)

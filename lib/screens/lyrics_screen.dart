@@ -3,7 +3,11 @@ import 'dart:io';
 
 import 'package:finamp/color_schemes.g.dart';
 import 'package:finamp/components/Buttons/finamp_extended_floating_action_button.dart';
+import 'package:finamp/components/Buttons/simple_button.dart';
 import 'package:finamp/components/PlayerScreen/player_screen_appbar_title.dart';
+import 'package:finamp/components/PlayerScreen/player_buttons_more.dart';
+import 'package:finamp/components/PlayerScreen/queue_button.dart';
+import 'package:finamp/components/global_snackbar.dart';
 import 'package:finamp/extensions/color_extensions.dart';
 import 'package:finamp/extensions/string.dart';
 import 'package:finamp/l10n/app_localizations.dart';
@@ -13,7 +17,9 @@ import 'package:finamp/models/jellyfin_models.dart';
 import 'package:finamp/services/current_track_metadata_provider.dart';
 import 'package:finamp/services/feedback_helper.dart';
 import 'package:finamp/services/music_player_background_task.dart';
+import 'package:finamp/menus/output_menu.dart';
 import 'package:finamp/services/progress_state_stream.dart';
+import 'package:finamp/services/queue_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,9 +34,9 @@ import '../components/PlayerScreen/player_screen_album_image.dart';
 import '../components/PlayerScreen/queue_list.dart';
 import '../components/PlayerScreen/track_name_content.dart';
 import '../components/finamp_app_bar_back_button.dart';
+import '../components/PlayerScreen/player_split_screen_scaffold.dart';
 import '../services/finamp_settings_helper.dart';
 import '../services/theme_provider.dart';
-import 'blurred_player_screen_background.dart';
 import 'player_screen.dart';
 
 class LyricsScreen extends StatelessWidget {
@@ -52,12 +58,48 @@ class _LyricsScreenContent extends ConsumerStatefulWidget {
 }
 
 class _LyricsScreenContentState extends ConsumerState<_LyricsScreenContent> {
+  double _pullDownOffset = 0;
+  bool _settlingPullDown = false;
+
+  void _minimizePlayer() {
+    if (usingPlayerSplitScreen) {
+      minimizeSplitScreen.value = true;
+      return;
+    }
+    GlobalSnackbar.navigatorState?.popUntil(
+      (route) => route.settings.name != LyricsScreen.routeName && route.settings.name != PlayerScreen.routeName,
+    );
+  }
+
+  void _onLyricsPullDown(double delta) {
+    if (_settlingPullDown || delta <= 0) return;
+    setState(() {
+      _pullDownOffset = (_pullDownOffset + delta).clamp(0, 260).toDouble();
+    });
+  }
+
+  void _onLyricsPullRelease() {
+    if (_pullDownOffset == 0 || _settlingPullDown) return;
+    if (_pullDownOffset >= 140) {
+      _minimizePlayer();
+      return;
+    }
+    setState(() {
+      _pullDownOffset = 0;
+      _settlingPullDown = true;
+    });
+    Future<void>.delayed(const Duration(milliseconds: 220), () {
+      if (mounted) setState(() => _settlingPullDown = false);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     double toolbarHeight = 53;
     int maxLines = 2;
 
     var controller = PlayerHideableController();
+    final currentQueue = ref.watch(QueueService.queueProvider);
 
     return SimpleGestureDetector(
       onVerticalSwipe: (direction) {
@@ -74,8 +116,16 @@ class _LyricsScreenContentState extends ConsumerState<_LyricsScreenContent> {
           }
         }
       },
-      child: Scaffold(
+      child: AnimatedSlide(
+        offset: Offset(0, _pullDownOffset / MediaQuery.sizeOf(context).height),
+        duration: Duration(milliseconds: _settlingPullDown ? 220 : 0),
+        curve: Curves.easeOut,
+        child: Scaffold(
+        backgroundColor: Theme.brightnessOf(context) == Brightness.dark
+            ? const Color(0xFF121212)
+            : const Color(0xFFFCFDFE),
         appBar: AppBar(
+          automaticallyImplyLeading: false,
           backgroundColor: Colors.transparent,
           elevation: 0,
           // Disable tint/shadow when content is scrolled under the app bar
@@ -83,7 +133,10 @@ class _LyricsScreenContentState extends ConsumerState<_LyricsScreenContent> {
           centerTitle: true,
           toolbarHeight: toolbarHeight,
           title: PlayerScreenAppBarTitle(maxLines: maxLines),
-          leading: FinampAppBarBackButton(dismissDirection: AxisDirection.left),
+          leading: FinampAppBarBackButton(
+            dismissDirection: AxisDirection.down,
+            onPressed: _minimizePlayer,
+          ),
           actions: [
             if (Platform.isIOS || Platform.isMacOS)
               Padding(
@@ -94,6 +147,10 @@ class _LyricsScreenContentState extends ConsumerState<_LyricsScreenContent> {
                   onShowPickerView: () => FeedbackHelper.feedback(FeedbackType.selection),
                 ),
               ),
+            PlayerButtonsMore(
+              item: currentQueue?.currentTrack?.baseItem,
+              queueItem: currentQueue?.currentTrack,
+            ),
           ],
         ),
         // Required for sleep timer input
@@ -101,7 +158,13 @@ class _LyricsScreenContentState extends ConsumerState<_LyricsScreenContent> {
         extendBodyBehindAppBar: true,
         body: Stack(
           children: [
-            if (ref.watch(finampSettingsProvider.useCoverAsBackground)) const BlurredPlayerScreenBackground(),
+            Positioned.fill(
+              child: ColoredBox(
+                color: Theme.brightnessOf(context) == Brightness.dark
+                    ? const Color(0xFF121212)
+                    : const Color(0xFFFCFDFE),
+              ),
+            ),
             SafeArea(
               minimum: EdgeInsets.only(top: toolbarHeight),
               child: LayoutBuilder(
@@ -112,26 +175,61 @@ class _LyricsScreenContentState extends ConsumerState<_LyricsScreenContent> {
                     ref,
                   );
                   if (controller.useLandscape) {
-                    return const LyricsView();
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: controller.albumSize.width,
+                          height: controller.albumSize.height,
+                          child: LyricsView(
+                            onPullDown: _onLyricsPullDown,
+                            onPullRelease: _onLyricsPullRelease,
+                          ),
+                        ),
+                        const Spacer(),
+                        SizedBox(
+                          width: controller.controlsSize.width,
+                          height: controller.controlsSize.height,
+                          child: Column(
+                            children: [
+                              const Spacer(flex: 4),
+                              TrackNameContent(controller),
+                              const Spacer(flex: 4),
+                              ControlArea(controller),
+                              if (controller.shouldShow(PlayerHideable.bottomActions)) const Spacer(flex: 10),
+                              if (controller.shouldShow(PlayerHideable.bottomActions))
+                                _buildLyricsBottomActions(context),
+                              const Spacer(flex: 4),
+                            ],
+                          ),
+                        ),
+                        const Spacer(),
+                      ],
+                    );
                   } else {
                     return Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      mainAxisAlignment: MainAxisAlignment.start,
                       children: [
-                        const Expanded(child: LyricsView()),
-                        SimpleGestureDetector(
-                          onVerticalSwipe: (direction) {
-                            if (direction == SwipeDirection.up) {
-                              // This should never actually be called until widget finishes build and controller is initialized
-                              if (!FinampSettingsHelper.finampSettings.disableGesture) {
-                                showQueueBottomSheet(context, ref);
-                              }
-                            }
-                          },
+                        SizedBox(
+                          height: controller.albumSize.height,
+                          width: controller.albumSize.width,
+                          child: LyricsView(
+                            onPullDown: _onLyricsPullDown,
+                            onPullRelease: _onLyricsPullRelease,
+                          ),
+                        ),
+                        SizedBox(
+                          height: controller.controlsSize.height,
+                          width: controller.controlsSize.width,
                           child: Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               TrackNameContent(controller),
                               ControlArea(controller),
-                              const SizedBox(height: 12),
+                              if (controller.shouldShow(PlayerHideable.bottomActions))
+                                _buildLyricsBottomActions(context),
+                              if (!controller.shouldShow(PlayerHideable.bottomActions)) const SizedBox(height: 5),
                             ],
                           ),
                         ),
@@ -143,13 +241,81 @@ class _LyricsScreenContentState extends ConsumerState<_LyricsScreenContent> {
             ),
           ],
         ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLyricsBottomActions(BuildContext context) {
+    final useSystemAccent = ref.watch(finampSettingsProvider.useSystemAccentColor);
+    final lyricsAccentColor = ref.watch(
+      useSystemAccent ? finampSettingsProvider.systemAccentColor : finampSettingsProvider.accentColor,
+    );
+    final appColorScheme = getColorScheme(
+      lyricsAccentColor,
+      Theme.brightnessOf(context),
+      ref.watch(finampSettingsProvider.amoledTheme),
+    );
+    final selectedIndicatorColor = NavigationBarTheme.of(context).indicatorColor ?? appColorScheme.secondaryContainer;
+    return Padding(
+      padding: EdgeInsets.zero,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Spacer(flex: 1),
+          Expanded(
+            flex: 16,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  fit: FlexFit.tight,
+                  child: SimpleButton(
+                    text: AppLocalizations.of(context)!.outputMenuButtonTitle,
+                    icon: TablerIcons.device_speaker,
+                    iconColor: Theme.of(context).colorScheme.onSurface,
+                    showText: false,
+                    onPressed: () => showOutputMenu(context: context),
+                    onPressedSecondary: () => GetIt.instance<MusicPlayerBackgroundTask>().openBluetoothSettings(),
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: IconButton(
+                        tooltip: AppLocalizations.of(context)!.lyricsScreenButtonTitle,
+                        style: IconButton.styleFrom(
+                          backgroundColor: selectedIndicatorColor,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        icon: Icon(TablerIcons.microphone_2, color: Theme.of(context).colorScheme.onSurface),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ),
+                  ),
+                ),
+                const Flexible(fit: FlexFit.tight, child: QueueButton(showText: false)),
+              ],
+            ),
+          ),
+          const Spacer(flex: 1),
+        ],
       ),
     );
   }
 }
 
 class LyricsView extends ConsumerStatefulWidget {
-  const LyricsView({super.key});
+  const LyricsView({
+    super.key,
+    required this.onPullDown,
+    required this.onPullRelease,
+  });
+
+  final ValueChanged<double> onPullDown;
+  final VoidCallback onPullRelease;
 
   @override
   ConsumerState createState() => _LyricsViewState();
@@ -318,7 +484,20 @@ class _LyricsViewState extends ConsumerState<LyricsView> with WidgetsBindingObse
             child: Stack(
               children: [
                 // Manually build scrollbar above lyricsListMask
-                Scrollbar(
+                NotificationListener<ScrollNotification>(
+                  onNotification: (notification) {
+                    if (notification is OverscrollNotification &&
+                        notification.overscroll < 0 &&
+                        notification.metrics.pixels <= notification.metrics.minScrollExtent &&
+                        !FinampSettingsHelper.finampSettings.disableGesture) {
+                      widget.onPullDown(-notification.overscroll);
+                    } else if (notification is ScrollEndNotification &&
+                        notification.metrics.pixels <= notification.metrics.minScrollExtent) {
+                      widget.onPullRelease();
+                    }
+                    return false;
+                  },
+                  child: Scrollbar(
                   controller: autoScrollController,
                   // Use notificationPredicate from LyricsScrollBehavior
                   notificationPredicate: (notification) {
@@ -398,6 +577,7 @@ class _LyricsViewState extends ConsumerState<LyricsView> with WidgetsBindingObse
                         },
                       ),
                     ),
+                  ),
                   ),
                 ),
                 if (_isSynchronizedLyrics)
