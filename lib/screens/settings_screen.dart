@@ -11,7 +11,6 @@ import 'package:finamp/screens/accessibility_settings_screen.dart';
 import 'package:finamp/screens/audio_service_settings_screen.dart';
 import 'package:finamp/screens/downloads_settings_screen.dart';
 import 'package:finamp/screens/downloads_screen.dart';
-import 'package:finamp/screens/home_screen_settings_screen.dart';
 import 'package:finamp/screens/interaction_settings_screen.dart';
 import 'package:finamp/screens/language_selection_screen.dart';
 import 'package:finamp/screens/layout_settings_screen.dart';
@@ -19,7 +18,6 @@ import 'package:finamp/screens/network_settings_screen.dart';
 import 'package:finamp/screens/playback_reporting_settings_screen.dart';
 import 'package:finamp/screens/playback_history_screen.dart';
 import 'package:finamp/screens/queue_restore_screen.dart';
-import 'package:finamp/screens/quick_settings_screen.dart';
 import 'package:finamp/screens/transcoding_settings_screen.dart';
 import 'package:finamp/screens/view_selector.dart';
 import 'package:finamp/screens/volume_normalization_settings_screen.dart';
@@ -177,18 +175,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ...user.views.values.map((view) => ViewListTile(key: ValueKey(view.id), view: view)),
           ],
           const Divider(),
-          ListTile(
-            leading: const Icon(TablerIcons.sparkles),
-            title: Text(AppLocalizations.of(context)!.quickSettingsScreen),
-            onTap: () => Navigator.of(
-              context,
-            ).pushNamed(QuickSettingsScreen.routeName, arguments: QuickSettingsScreen.fromSettingsScreen),
-          ),
-          ListTile(
-            leading: const Icon(TablerIcons.home),
-            title: Text(AppLocalizations.of(context)!.homeScreenSettingsTitle),
-            onTap: () => Navigator.of(context).pushNamed(HomeScreenSettingsScreen.routeName),
-          ),
           ListTile(
             leading: const Icon(Icons.compress),
             title: Text(AppLocalizations.of(context)!.transcoding),

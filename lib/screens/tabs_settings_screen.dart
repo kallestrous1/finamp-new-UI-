@@ -14,13 +14,14 @@ class TabsSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tabOrder = ref.watch(finampSettingsProvider.tabOrder).where((x) => x.isTab).toList();
+    final storedTabOrder = ref.watch(finampSettingsProvider.tabOrder).where((x) => x.isTab).toList();
 
     // Reset tab order if something funny is going on
-    if (tabOrder.length != DefaultSettings.tabOrder.length ||
-        tabOrder.toSet().length != DefaultSettings.tabOrder.length) {
+    if (storedTabOrder.length != DefaultSettings.tabOrder.length ||
+        storedTabOrder.toSet().length != DefaultSettings.tabOrder.length) {
       FinampSetters.setTabOrder(DefaultSettings.tabOrder);
     }
+    final tabOrder = storedTabOrder.where((tab) => tab != ContentType.home).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -41,10 +42,11 @@ class TabsSettingsScreen extends ConsumerWidget {
           var currentTabOrder = List.of(tabOrder);
 
           // move all values below newIndex down by one
-          final oldTab = currentTabOrder[oldIndex];
-          currentTabOrder.removeAt(oldIndex);
+          final oldTab = currentTabOrder.removeAt(oldIndex);
           currentTabOrder.insert(newIndex, oldTab);
-          FinampSetters.setTabOrder(currentTabOrder);
+          final reorderedTabOrder = List<ContentType>.of(currentTabOrder);
+          reorderedTabOrder.insert(storedTabOrder.indexOf(ContentType.home).clamp(0, reorderedTabOrder.length), ContentType.home);
+          FinampSetters.setTabOrder(reorderedTabOrder);
         },
       ),
     );

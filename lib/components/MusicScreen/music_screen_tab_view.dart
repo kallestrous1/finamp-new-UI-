@@ -4,8 +4,10 @@ import 'dart:math';
 import 'package:collection/collection.dart';
 import 'package:diacritic/diacritic.dart';
 import 'package:finamp/components/Buttons/cta_medium.dart';
+import 'package:finamp/components/AddToPlaylistScreen/new_playlist_dialog.dart';
 import 'package:finamp/components/MusicScreen/item_card.dart';
 import 'package:finamp/components/QueueRestoreScreen/queue_restore_tile.dart';
+import 'package:finamp/components/global_snackbar.dart';
 import 'package:finamp/l10n/app_localizations.dart';
 import 'package:finamp/models/music_models.dart';
 import 'package:finamp/services/item_by_id_provider.dart';
@@ -224,6 +226,64 @@ class _MusicScreenTabViewState extends ConsumerState<MusicScreenTabView>
     ref.read(pageControl.notifier).retry();
   }
 
+  Future<void> _createPlaylist() async {
+    final dialogResult = await showDialog<(Future<BaseItemId>, String?)?>(
+      context: context,
+      builder: (context) => const NewPlaylistDialog(itemsToAdd: []),
+    );
+    if (dialogResult == null) return;
+
+    try {
+      await dialogResult.$1;
+      if (!mounted) return;
+      _refresh();
+    } catch (error) {
+      if (mounted) GlobalSnackbar.error(error);
+    }
+  }
+
+  Widget _buildCreatePlaylistRow(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.only(left: 8.0, right: 8.0, top: 2.0),
+      constraints: const BoxConstraints(maxHeight: TrackListItemTile.defaultTileHeight),
+      child: ListTile(
+        horizontalTitleGap: TrackListItemTile.defaultTitleGap,
+        textColor: Theme.of(context).textTheme.bodyLarge?.color,
+        visualDensity: const VisualDensity(horizontal: 0.0, vertical: 1.0),
+        minVerticalPadding: 0.0,
+        contentPadding: EdgeInsets.zero,
+        onTap: _createPlaylist,
+        leading: Container(
+          width: TrackListItemTile.defaultTileHeight,
+          height: TrackListItemTile.defaultTileHeight,
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(TrackListItemTile.albumCoverBorderRadius),
+          ),
+          child: Icon(TablerIcons.plus, color: colorScheme.onSurfaceVariant),
+        ),
+        title: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: TrackListItemTile.defaultTileHeight),
+          child: Text(
+            AppLocalizations.of(context)!.newPlaylist,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: colorScheme.onSurface,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w500,
+              height: 1.1,
+            ),
+          ),
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TrackListItemTile.albumCoverBorderRadius),
+        ),
+      ),
+    );
+  }
+
   PagedContentProvider get pageControl => pagedContentProvider(widget.displayable);
 
   @override
@@ -294,7 +354,7 @@ class _MusicScreenTabViewState extends ConsumerState<MusicScreenTabView>
     final useListMode = widget.contentType == null || widget.contentType == ContentType.tracks
         ? true
         : ref.watch(finampSettingsProvider.perTabContentViewType(widget.contentType!)) != ContentViewType.grid;
-    var tabContent = useListMode
+    Widget tabContent = useListMode
         ? SafeArea(
             top: false,
             bottom: false,
@@ -323,13 +383,12 @@ class _MusicScreenTabViewState extends ConsumerState<MusicScreenTabView>
                           child: switch (item) {
                             Track() => Consumer(
                               builder: (context, ref, _) {
-                                return TrackListTile(
+                                final trackTile = TrackListTile(
                                   key: ValueKey(item.item.id),
                                   item: item.item,
                                   index: index,
-                                  // when the tabBar was filtered and we only have the tracks tab,
-                                  // we can allow Dismiss gestures in the track list
                                   allowDismiss: widget.allowTrackGestures,
+                                  compact: widget.contentType == ContentType.tracks,
                                   parentItem: switch (true) {
                                     _ when widget.sortConfig.genreFilter != null =>
                                       ref.watch(itemByIdProvider(widget.sortConfig.genreFilter!.id)).value,
@@ -347,6 +406,7 @@ class _MusicScreenTabViewState extends ConsumerState<MusicScreenTabView>
                                       ? (widget.displayable as FinampPlayable)
                                       : item,
                                 );
+                                return trackTile;
                               },
                             ),
                             FinampPlayableDto() => ItemWrapper(
@@ -431,6 +491,15 @@ class _MusicScreenTabViewState extends ConsumerState<MusicScreenTabView>
             ),
             gridDelegate: MusicScreenGridLayout(ref: ref, contentType: widget.contentType!),
           );
+
+    if (widget.contentType == ContentType.playlists) {
+      tabContent = Column(
+        children: [
+          _buildCreatePlaylistRow(context),
+          Expanded(child: tabContent),
+        ],
+      );
+    }
 
     var showFastScroller = ref.watch(finampSettingsProvider.showFastScroller);
     final hasRightAlphabet = widget.contentType != ContentType.tracks &&

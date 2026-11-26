@@ -70,8 +70,8 @@ Future<void> showModalPlaylistMenu({
 
   await showThemedBottomSheet<void>(
     context: context,
-    item: item,
     routeName: playlistMenuRouteName,
+    useCoverBackground: false,
     buildSlivers: (context) => getMenuProperties(context),
   );
 }

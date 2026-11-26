@@ -123,7 +123,7 @@ class _AlbumScreenContentState extends ConsumerState<AlbumScreenContent> {
           builder: (context, constraints) {
             return SliverAppBar(
               title: null,
-              expandedHeight: kToolbarHeight + 210 + 8 + 32 + 30 + 4 + 48,
+              expandedHeight: kToolbarHeight + 210 + 8 + 32 + 30 + 4 + 48 + 48,
               // collapsedHeight: kToolbarHeight + 125 + 80,
               leading: FinampAppBarBackButton(),
               pinned: true,

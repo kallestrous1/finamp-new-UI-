@@ -32,9 +32,9 @@ Future<void> showPlaylistActionsMenu({
 
   await showThemedBottomSheet<void>(
     context: context,
-    item: items.length == 1 ? items.first : null,
     routeName: playlistActionsMenuRouteName,
     minDraggableHeight: 0.2,
+    useCoverBackground: false,
     buildSlivers: (context) {
       var themeColor = Theme.of(context).colorScheme.primary;
 

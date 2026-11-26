@@ -82,6 +82,7 @@ class TrackListTile extends ConsumerWidget {
     this.forceAlbumArtists = false,
 
     this.allowDismiss = true,
+    this.compact = false,
     this.highlightCurrentTrack = true,
     this.genreFilter,
     this.playbackProgress,
@@ -99,6 +100,7 @@ class TrackListTile extends ConsumerWidget {
   final bool forceAlbumArtists;
   final SortBy? adaptiveAdditionalInfoSortBy;
   final bool allowDismiss;
+  final bool compact;
   final bool highlightCurrentTrack;
   final BaseItemDto? genreFilter;
   final double? playbackProgress;
@@ -260,6 +262,7 @@ class TrackListTile extends ConsumerWidget {
       parentItem: parentItem,
       listIndex: index,
       actualIndex: item.indexNumber,
+      compact: compact,
       showArtists: (forceAlbumArtists || parentItem?.isArtist != true),
       forceAlbumArtists: forceAlbumArtists,
       adaptiveAdditionalInfoSortBy: adaptiveAdditionalInfoSortBy,
@@ -492,6 +495,7 @@ class TrackListItem extends ConsumerWidget {
   final bool showArtists;
   final bool forceAlbumArtists;
   final SortBy? adaptiveAdditionalInfoSortBy;
+  final bool compact;
   final bool highlightCurrentTrack;
   final Widget leftSwipeBackground;
   final Widget rightSwipeBackground;
@@ -515,6 +519,7 @@ class TrackListItem extends ConsumerWidget {
     this.showArtists = true,
     this.forceAlbumArtists = false,
     this.adaptiveAdditionalInfoSortBy,
+    this.compact = false,
     this.highlightCurrentTrack = true,
     this.onRemoveFromList,
     this.leftSwipeBackground = const SizedBox.shrink(),
@@ -545,25 +550,29 @@ class TrackListItem extends ConsumerWidget {
       ),
     );
 
-    var listCard = Padding(
-      padding: const EdgeInsets.only(left: 8.0, right: 8.0, top: 6.0),
-      child: TrackListItemTile(
-        baseItem: baseItem,
-        queueItem: queueItem,
-        listIndex: listIndex,
-        actualIndex: actualIndex,
-        showArtists: showArtists,
-        forceAlbumArtists: forceAlbumArtists,
-        showAlbum: showAlbum,
-        adaptiveAdditionalInfoSortBy: adaptiveAdditionalInfoSortBy,
-        isCurrentTrack: isCurrentlyPlaying,
-        highlightCurrentTrack: highlightCurrentTrack,
-        onTap: () => onTap(playable),
-        playbackProgress: playbackProgress,
-        onRemoveFromList: onRemoveFromList,
-        features: features,
-      ),
+    final tile = TrackListItemTile(
+      baseItem: baseItem,
+      queueItem: queueItem,
+      listIndex: listIndex,
+      actualIndex: actualIndex,
+      showArtists: showArtists,
+      forceAlbumArtists: forceAlbumArtists,
+      showAlbum: showAlbum,
+      adaptiveAdditionalInfoSortBy: adaptiveAdditionalInfoSortBy,
+      isCurrentTrack: isCurrentlyPlaying,
+      highlightCurrentTrack: highlightCurrentTrack,
+      onTap: () => onTap(playable),
+      playbackProgress: playbackProgress,
+      onRemoveFromList: onRemoveFromList,
+      features: features,
     );
+    final listCard = compact
+        ? Container(
+            padding: const EdgeInsets.only(left: 8.0, right: 8.0, top: 2.0),
+            constraints: const BoxConstraints(maxHeight: TrackListItemTile.defaultTileHeight + 4),
+            child: tile,
+          )
+        : Padding(padding: const EdgeInsets.only(left: 8.0, right: 8.0, top: 6.0), child: tile);
 
     var listItem = playable ? listCard : Opacity(opacity: 0.5, child: listCard);
 
@@ -804,7 +813,7 @@ class TrackListItemTile extends ConsumerWidget {
                       overflow: TextOverflow.clip,
                       style: TextStyle(
                         color: Theme.of(context).textTheme.bodyMedium?.color,
-                fontSize: 15,
+                        fontSize: 15,
                         fontWeight: FontWeight.w500,
                       ),
                     ),

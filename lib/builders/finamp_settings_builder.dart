@@ -81,9 +81,13 @@ class _FinampSettingsGenerator extends Generator {
               ''';
             // Make sure we use a new list instance so that getter fires.
             if (typeArg.isDartCoreList) {
+              final nullableList = typeArg.nullabilitySuffix == NullabilitySuffix.question;
+              final copyList = nullableList
+                  ? "new$paramName=new$paramName?.toList();"
+                  : "new$paramName=new$paramName.toList();";
               settersCode +=
                   '''if(finampSettingsTemp.${property.displayName}==new$paramName){
-                new$paramName=new$paramName.toList();
+                $copyList
               }
               ''';
             }

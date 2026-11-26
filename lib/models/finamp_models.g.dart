@@ -291,7 +291,7 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
             ? ReleaseDateFormat.year
             : fields[84] as ReleaseDateFormat,
         defaultArtistType: fields[92] == null
-            ? ArtistType.albumArtist
+            ? ArtistType.artist
             : fields[92] as ArtistType,
         autoOffline: fields[88] == null
             ? AutoOfflineOption.disconnected
@@ -414,7 +414,7 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
             ? PlaybackActionRowPage.moveWithinQueue
             : fields[139] as PlaybackActionRowPage,
         accentColor: fields[132] == null
-            ? DefaultSettings.accentColor
+            ? const Color(4280138068)
             : fields[132] as Color?,
         themeMode: fields[133] == null
             ? ThemeMode.system
@@ -427,7 +427,7 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
             ? false
             : fields[135] as bool,
         systemAccentColor: fields[136] == null
-            ? DefaultSettings.accentColor
+            ? const Color(4280138068)
             : fields[136] as Color?,
         useSystemAccentColor: fields[137] == null ? false : fields[137] as bool,
         useMonochromeIcon: fields[138] == null ? false : fields[138] as bool,
@@ -470,6 +470,9 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
         minimizeToTray: fields[162] == null ? false : fields[162] as bool,
         startMinimizedToTray: fields[163] == null ? false : fields[163] as bool,
         followRedirects: fields[165] == null ? false : fields[165] as bool,
+        pinnedHomeItemIds: fields[167] == null
+            ? []
+            : (fields[167] as List?)?.cast<String>(),
       )
       ..sortBy = fields[7] as SortBy?
       ..sortOrder = fields[8] as SortOrder?
@@ -494,7 +497,7 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
   @override
   void write(BinaryWriter writer, FinampSettings obj) {
     writer
-      ..writeByte(155)
+      ..writeByte(156)
       ..writeByte(0)
       ..write(obj.isOffline)
       ..writeByte(1)
@@ -804,7 +807,9 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
       ..writeByte(165)
       ..write(obj.followRedirects)
       ..writeByte(166)
-      ..write(obj.playerQueueLimit);
+      ..write(obj.playerQueueLimit)
+      ..writeByte(167)
+      ..write(obj.pinnedHomeItemIds);
   }
 
   @override

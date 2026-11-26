@@ -14,10 +14,7 @@ import 'package:finamp/screens/settings_screen.dart';
 import 'package:finamp/screens/tabs_settings_screen.dart';
 import 'package:finamp/services/downloads_service.dart';
 import 'package:finamp/services/feedback_helper.dart';
-import 'package:finamp/services/finamp_settings_helper.dart';
-import 'package:finamp/services/finamp_user_helper.dart';
 import 'package:finamp/services/item_by_id_provider.dart';
-import 'package:finamp/services/jellyfin_api_helper.dart';
 import 'package:finamp/services/music_providers.dart';
 import 'package:finamp/utils/platform_helper.dart';
 import 'package:flutter/material.dart';
@@ -55,12 +52,9 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
     this.singleTabConfig,
   });
 
-  final finampUserHelper = GetIt.instance<FinampUserHelper>();
-  final jellyfinApiHelper = GetIt.instance<JellyfinApiHelper>();
-
-  double get _upperToolbarHeight => kToolbarHeight - 55;
-
   bool get backButtonInsteadOfTabs => singleTabConfig != null;
+
+  double get _upperToolbarHeight => backButtonInsteadOfTabs ? kToolbarHeight : kToolbarHeight - 55;
 
   @override
   Size get preferredSize => Size.fromHeight(
@@ -77,6 +71,13 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
     final inactiveTabBackgroundColor = ColorScheme.of(context).surface;
     Color activeTabTextColor = AtContrast.getContrastiveTintedTextColor(onBackground: activeTabBackgroundColor);
     Color inactiveTabTextColor = AtContrast.getContrastiveTintedTextColor(onBackground: inactiveTabBackgroundColor);
+    final libraryTabs = sortedTabs.where((tabType) => tabType != ContentType.home).toList();
+    if (libraryTabs.remove(ContentType.playlists)) {
+      libraryTabs.insert(0, ContentType.playlists);
+    }
+    final isSingleTrackSection =
+        singleTabConfig?.base is TabsHomeSection &&
+        (singleTabConfig!.base as TabsHomeSection).contentType == ContentType.tracks;
 
     void openMenu() async {
       final config = singleTabConfig;
@@ -118,6 +119,18 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
                     width: _upperToolbarHeight + 6,
                     height: _upperToolbarHeight,
                     child: FinampAppBarBackButton(),
+                  ),
+                if (isSingleTrackSection && singleTabConfig?.customSectionTitle != null)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 8.0),
+                      child: Text(
+                        '${singleTabConfig!.customSectionTitle} ${context.l10n.tracks}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
                   ),
                 if (isSearching) ...[
                   Expanded(
@@ -223,93 +236,43 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
           ),
         ),
         if (!backButtonInsteadOfTabs)
-          TabBar(
-            controller: tabController,
-            indicator: BoxDecoration(borderRadius: BorderRadius.circular(8.0), color: activeTabBackgroundColor),
-            indicatorPadding: EdgeInsets.zero,
-            splashBorderRadius: BorderRadius.circular(8.0),
-            labelColor: activeTabTextColor,
-            // unselectedLabelColor: Colors.red, //!!! the label color is specified below, along with the font
-            labelPadding: EdgeInsets.symmetric(horizontal: 4.0),
-            dividerHeight: 0.0,
-            dividerColor: Colors.transparent,
-            padding: EdgeInsets.only(top: 4.0, bottom: 0.0, left: 10.0, right: 6.0),
-            tabs: sortedTabs.map((tabType) {
-              final textStyle = tabController?.index == sortedTabs.indexOf(tabType)
-                  ? null
-                  : TextTheme.of(context).bodyMedium!.copyWith(color: inactiveTabTextColor);
-              return Tab(
-                height: 32.0,
-                child: GestureDetector(
-                  onLongPress: () {
-                    Navigator.pushNamed(context, TabsSettingsScreen.routeName);
-                  },
-                  onSecondaryTap: () {
-                    Navigator.pushNamed(context, TabsSettingsScreen.routeName);
-                  },
-                  child: Container(
-                    /*decoration: ShapeDecoration(
-                        shape: RoundedRectangleBorder(
+          Padding(
+            padding: const EdgeInsets.only(top: 4.0, left: 10.0, right: 6.0),
+            child: SizedBox(
+              height: 32.0,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: libraryTabs.map((tabType) {
+                    final tabIndex = sortedTabs.indexOf(tabType);
+                    final isSelected = tabController?.index == tabIndex;
+                    final textStyle = TextTheme.of(
+                      context,
+                    ).bodyMedium!.copyWith(color: isSelected ? activeTabTextColor : inactiveTabTextColor);
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                      child: Material(
+                        color: isSelected ? activeTabBackgroundColor : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8.0),
+                        child: InkWell(
                           borderRadius: BorderRadius.circular(8.0),
-                          side: BorderSide(
-                            color: tabController?.index == sortedTabs.indexOf(tabType)
-                                ? Theme.of(context).colorScheme.primaryContainer
-                                : ColorScheme.of(context).outlineVariant,
-                            strokeAlign: 1.0,
-                            width: 1.5,
+                          onTap: () => tabController?.animateTo(tabIndex),
+                          onLongPress: () => Navigator.pushNamed(context, TabsSettingsScreen.routeName),
+                          onSecondaryTap: () => Navigator.pushNamed(context, TabsSettingsScreen.routeName),
+                          child: Container(
+                            height: 32.0,
+                            padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
+                            constraints: const BoxConstraints(minWidth: 50),
+                            alignment: Alignment.center,
+                            child: Text(tabType.toLocalisedString(context.l10n), style: textStyle),
                           ),
                         ),
-                      ),*/
-                    padding: tabType == ContentType.home
-                        ? EdgeInsets.only(left: 4, right: 8, top: 3, bottom: 3)
-                        : EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    constraints: const BoxConstraints(minWidth: 50),
-                    alignment: Alignment.center,
-                    child: tabType == ContentType.home
-                        ? Row(
-                            spacing: 4.0,
-                            children: [
-                              Consumer(
-                                builder: (context, ref, _) {
-                                  if (ref.watch(finampSettingsProvider.isOffline)) return SizedBox.shrink();
-                                  final userInfo = ref.watch(UserInfoProviders.currentUserInfoProvider);
-                                  if (userInfo.value != null && userInfo.value!.jellyfinUser?.primaryImageTag != null) {
-                                    return Padding(
-                                      padding: const EdgeInsets.all(1.5),
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(9999),
-                                        child: Image.network(
-                                          GetIt.instance<JellyfinApiHelper>()
-                                              .getUserImageUrl(
-                                                baseUrl: Uri.parse(finampUserHelper.currentUser!.baseURL),
-                                                user: userInfo.value!.jellyfinUser!,
-                                              )
-                                              .toString(),
-                                          fit: BoxFit.fitHeight,
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                  if (userInfo.value == null && userInfo.isLoading) {
-                                    return SizedBox(
-                                      width: 24,
-                                      height: 24,
-                                      child: CircularProgressIndicator(strokeWidth: 2, color: activeTabTextColor),
-                                    );
-                                  }
-                                  return SizedBox.shrink();
-                                },
-                              ),
-                              Text(tabType.toLocalisedString(context.l10n), style: textStyle),
-                            ],
-                          )
-                        : Text(tabType.toLocalisedString(context.l10n), style: textStyle),
-                  ),
+                      ),
+                    );
+                  }).toList(),
                 ),
-              );
-            }).toList(),
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
+              ),
+            ),
           ),
       ],
     );

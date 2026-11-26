@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:finamp/color_schemes.g.dart';
@@ -249,31 +248,6 @@ class NowPlayingBar extends ConsumerWidget {
                         Stack(
                           alignment: Alignment.center,
                           children: [
-                            if (ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar))
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                bottom: 0,
-                                height: 2,
-                                child: StreamBuilder<Duration>(
-                                  stream: AudioService.position,
-                                  initialData: audioHandler.playbackState.value.position,
-                                  builder: (context, snapshot) {
-                                    final duration = currentTrack.item.duration;
-                                    final progress = duration == null || duration.inMilliseconds == 0
-                                        ? 0.0
-                                        : (snapshot.data?.inMilliseconds ?? 0) / duration.inMilliseconds;
-                                    return Align(
-                                      alignment: AlignmentDirectional.centerStart,
-                                      child: FractionallySizedBox(
-                                        widthFactor: progress.clamp(0.0, 1.0),
-                                        heightFactor: 1,
-                                        child: const ColoredBox(color: Colors.white),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
                             AlbumImage(
                               placeholderBuilder: (_) => const SizedBox.shrink(),
                               imageListenable: currentAlbumImageProvider,
@@ -298,63 +272,11 @@ class NowPlayingBar extends ConsumerWidget {
                                   icon: PlayerButtons.buildPlayPauseIcon(ref, shadow: true),
                                 ),
                               ),
-                            if (ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar))
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                bottom: 0,
-                                height: 2,
-                                child: StreamBuilder<Duration>(
-                                  stream: AudioService.position,
-                                  initialData: audioHandler.playbackState.value.position,
-                                  builder: (context, snapshot) {
-                                    final duration = currentTrack.item.duration;
-                                    final progress = duration == null || duration.inMilliseconds == 0
-                                        ? 0.0
-                                        : (snapshot.data?.inMilliseconds ?? 0) / duration.inMilliseconds;
-                                    return Align(
-                                      alignment: AlignmentDirectional.centerStart,
-                                      child: FractionallySizedBox(
-                                        widthFactor: progress.clamp(0.0, 1.0),
-                                        heightFactor: 1,
-                                        child: const ColoredBox(color: Colors.white),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
                           ],
                         ),
                         Expanded(
                           child: Stack(
                             children: [
-                              if (ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar))
-                                Positioned(
-                                  left: 0,
-                                  right: 0,
-                                  bottom: 0,
-                                  height: 2,
-                                  child: StreamBuilder<Duration>(
-                                    stream: AudioService.position,
-                                    initialData: audioHandler.playbackState.value.position,
-                                    builder: (context, snapshot) {
-                                      if (snapshot.hasData) {
-                                        playbackPosition = snapshot.data;
-                                        var itemLength = currentTrack.item.duration;
-                                        return FractionallySizedBox(
-                                          alignment: AlignmentDirectional.centerStart,
-                                          widthFactor: itemLength == null
-                                              ? 0
-                                              : max(0, playbackPosition!.inMilliseconds / itemLength.inMilliseconds),
-                                          heightFactor: 1,
-                                          child: const ColoredBox(color: Colors.white),
-                                        );
-                                      } else {
-                                        return SizedBox.shrink();
-                                      }
-                                    },
-                                  ),
-                                ),
                               Row(
                                 mainAxisSize: MainAxisSize.max,
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

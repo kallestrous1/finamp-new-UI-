@@ -64,7 +64,6 @@ Future<void> showModalTrackMenu({
   final showLyricsAction = ModalRoute.of(context)?.settings.name != LyricsScreen.routeName;
   await showThemedBottomSheet<void>(
     context: context,
-    item: item,
     routeName: TrackMenu.routeName,
     useCoverBackground: false,
     buildWrapper: (context, dragController, childBuilder) {

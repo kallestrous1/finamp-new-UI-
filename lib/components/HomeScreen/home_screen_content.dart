@@ -62,15 +62,28 @@ class _HomeScreenContentState extends ConsumerState<HomeScreenContent> {
     await _itemsFuture;
   }
 
+  void _togglePinned(BaseItemDto item) {
+    final pinnedItemIds = [...?FinampSettingsHelper.finampSettings.pinnedHomeItemIds];
+    final itemId = item.id.raw;
+    if (!pinnedItemIds.remove(itemId)) pinnedItemIds.insert(0, itemId);
+    FinampSetters.setPinnedHomeItemIds(pinnedItemIds);
+  }
+
   @override
   Widget build(BuildContext context) {
     widget.refresh?.callback = _refresh;
+    final pinnedItemIds = ref.watch(finampSettingsProvider.pinnedHomeItemIds) ?? const <String>[];
     return RefreshIndicator(
       onRefresh: _refresh,
       child: FutureBuilder<List<BaseItemDto>>(
         future: _itemsFuture,
         builder: (context, snapshot) {
           final items = snapshot.data ?? const <BaseItemDto>[];
+          final itemsById = {for (final item in items) item.id.raw: item};
+          final orderedItems = [
+            ...pinnedItemIds.map((itemId) => itemsById[itemId]).whereType<BaseItemDto>(),
+            ...items.where((item) => !pinnedItemIds.contains(item.id.raw)),
+          ];
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(top: 8, bottom: 24),
@@ -88,14 +101,35 @@ class _HomeScreenContentState extends ConsumerState<HomeScreenContent> {
               else if (items.isEmpty)
                 ListTile(title: Text(context.l10n.noItemsAvailable))
               else
-                ...items.map(
-                  (item) => ItemWrapper(
-                    key: ValueKey(item.id),
-                    item: item,
-                    isGrid: false,
-                    forHomeScreen: false,
-                  ),
-                ),
+                ...orderedItems.map((item) {
+                  final isPinned = pinnedItemIds.contains(item.id.raw);
+                  return Dismissible(
+                    key: ValueKey('home-item-${item.id.raw}'),
+                    direction: DismissDirection.startToEnd,
+                    dismissThresholds: const {DismissDirection.startToEnd: 0.2},
+                    background: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 24),
+                        child: Icon(
+                          isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                    confirmDismiss: (_) async {
+                      _togglePinned(item);
+                      return false;
+                    },
+                    child: ItemWrapper(
+                      key: ValueKey(item.id),
+                      item: item,
+                      isPinned: isPinned,
+                      isGrid: false,
+                      forHomeScreen: true,
+                    ),
+                  );
+                }),
             ],
           );
         },

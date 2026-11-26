@@ -38,6 +38,7 @@ class ItemWrapper extends ConsumerStatefulWidget {
     this.showFavoriteIconOnlyWhenFilterDisabled = false,
     this.interactive = true,
     this.forHomeScreen = false,
+    this.isPinned = false,
     this.source,
   });
 
@@ -54,6 +55,7 @@ class ItemWrapper extends ConsumerStatefulWidget {
 
   /// Apply home screen specific styling, like grid sizing or forcing text to be shown
   final bool forHomeScreen;
+  final bool? isPinned;
 
   /// If a genre filter is specified, it will propagate down to for example the ArtistScreen,
   /// showing only tracks and albums of that artist that match the genre filter
@@ -157,6 +159,8 @@ class _ItemCollectionWrapperState extends ConsumerState<ItemWrapper> {
           : ItemCollectionListTile(
               item: mutableItem,
               onTap: onTap,
+              forHomeScreen: widget.forHomeScreen,
+              isPinned: widget.isPinned ?? false,
               albumShowsYearAndDurationInstead: widget.albumShowsYearAndDurationInstead,
               adaptiveAdditionalInfoSortBy: widget.adaptiveAdditionalInfoSortBy,
               showFavoriteIconOnlyWhenFilterDisabled: widget.showFavoriteIconOnlyWhenFilterDisabled,

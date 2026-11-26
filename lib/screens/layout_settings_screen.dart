@@ -18,10 +18,8 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../components/LayoutSettingsScreen/accent_color_selector.dart';
 import '../components/LayoutSettingsScreen/amoled_theme.dart';
-import '../components/LayoutSettingsScreen/show_artist_chip_image_toggle.dart';
 import '../components/LayoutSettingsScreen/show_text_on_grid_view_selector.dart';
 import '../components/LayoutSettingsScreen/theme_selector.dart';
-import '../components/LayoutSettingsScreen/use_cover_as_background_toggle.dart';
 import '../components/finamp_app_bar_back_button.dart';
 import '../extensions/localizations.dart';
 import '../services/finamp_settings_helper.dart';
@@ -102,10 +100,7 @@ class _LayoutSettingsScreenState extends ConsumerState<LayoutSettingsScreen> {
           if (watchDropdownContentViewType(ref) != DropdownContentViewType.list) const GridImageSizeSelector(),
           const HomeScreenImageSizeSelector(),
           const ShowTextOnGridViewSelector(),
-          const UseCoverAsBackgroundToggle(),
-          const ShowArtistChipImageToggle(),
           const AllowSplitScreenSwitch(),
-          const ShowProgressOnNowPlayingBarToggle(),
         ],
       ),
     );
@@ -122,20 +117,6 @@ class AllowSplitScreenSwitch extends ConsumerWidget {
       subtitle: Text(AppLocalizations.of(context)!.allowSplitScreenSubtitle),
       value: ref.watch(finampSettingsProvider.allowSplitScreen),
       onChanged: FinampSetters.setAllowSplitScreen,
-    );
-  }
-}
-
-class ShowProgressOnNowPlayingBarToggle extends ConsumerWidget {
-  const ShowProgressOnNowPlayingBarToggle({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return SwitchListTile.adaptive(
-      title: Text(AppLocalizations.of(context)!.showProgressOnNowPlayingBarTitle),
-      subtitle: Text(AppLocalizations.of(context)!.showProgressOnNowPlayingBarSubtitle),
-      value: ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar),
-      onChanged: FinampSetters.setShowProgressOnNowPlayingBar,
     );
   }
 }

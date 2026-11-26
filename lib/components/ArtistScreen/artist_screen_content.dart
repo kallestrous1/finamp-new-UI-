@@ -266,7 +266,8 @@ class _ArtistScreenContentState extends ConsumerState<ArtistScreenContent> {
                 100 +
                 (sortConfig.filters.where((x) => x.type != ItemFilterType.genreFilter).isNotEmpty
                     ? SortAndFilterRow.height + 10
-                    : 0),
+                    : 0) +
+                48,
             leading: FinampAppBarBackButton(),
             centerTitle: false,
             pinned: true,

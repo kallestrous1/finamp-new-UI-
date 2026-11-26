@@ -28,6 +28,8 @@ class ItemCollectionListTile extends ConsumerWidget {
     required this.item,
     this.parentType,
     this.onTap,
+    this.forHomeScreen = false,
+    this.isPinned = false,
     this.albumShowsYearAndDurationInstead = false,
     this.adaptiveAdditionalInfoSortBy,
     this.showFavoriteIconOnlyWhenFilterDisabled = false,
@@ -37,6 +39,8 @@ class ItemCollectionListTile extends ConsumerWidget {
   final BaseItemDto item;
   final ContentType? parentType;
   final void Function()? onTap;
+  final bool forHomeScreen;
+  final bool isPinned;
   final bool albumShowsYearAndDurationInstead;
   final SortBy? adaptiveAdditionalInfoSortBy;
   final bool showFavoriteIconOnlyWhenFilterDisabled;
@@ -73,7 +77,7 @@ class ItemCollectionListTile extends ConsumerWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         color: Theme.of(context).textTheme.bodyLarge!.color,
-        fontSize: 14.5,
+        fontSize: forHomeScreen ? 16.0 : 14.5,
         fontWeight: FontWeight.w500,
         height: 1.1,
       ),
@@ -246,8 +250,8 @@ class ItemCollectionListTile extends ConsumerWidget {
       // get updated context after the theme is applied
       builder: (context) {
         return Container(
-          padding: const EdgeInsets.only(left: 8.0, right: 8.0, top: 2.0),
-          constraints: const BoxConstraints(maxHeight: TrackListItemTile.defaultTileHeight),
+          padding: EdgeInsets.only(left: 8.0, right: 8.0, top: forHomeScreen ? 4.0 : 2.0),
+          constraints: BoxConstraints(maxHeight: forHomeScreen ? 68.0 : TrackListItemTile.defaultTileHeight),
           child: ListTile(
             horizontalTitleGap: TrackListItemTile.defaultTitleGap,
             textColor: Theme.of(context).textTheme.bodyLarge?.color,
@@ -260,7 +264,7 @@ class ItemCollectionListTile extends ConsumerWidget {
               borderRadius: BorderRadius.circular(TrackListItemTile.albumCoverBorderRadius),
             ),
             title: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: TrackListItemTile.defaultTileHeight),
+              constraints: BoxConstraints(maxHeight: forHomeScreen ? 68.0 : TrackListItemTile.defaultTileHeight),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -281,6 +285,8 @@ class ItemCollectionListTile extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
+                  if (isPinned)
+                    Icon(Icons.push_pin, size: 16, color: Theme.of(context).colorScheme.primary),
                   if ((itemType == BaseItemDtoType.artist
                           ? jellyfinApiHelper.selectedMixArtists
                           : (itemType == BaseItemDtoType.genre)

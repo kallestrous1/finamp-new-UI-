@@ -5,22 +5,19 @@ import 'package:finamp/components/MusicScreen/item_wrapper.dart';
 import 'package:finamp/components/MusicScreen/music_screen_tab_view.dart';
 import 'package:finamp/components/AlbumScreen/track_list_tile.dart';
 import 'package:finamp/components/MusicScreen/sort_and_filter_row.dart';
-import 'package:finamp/components/global_snackbar.dart';
 import 'package:finamp/components/now_playing_bar.dart';
 import 'package:finamp/extensions/localizations.dart';
-import 'package:finamp/l10n/app_localizations.dart';
 import 'package:finamp/models/finamp_models.dart';
 import 'package:finamp/models/music_models.dart';
-import 'package:finamp/services/audio_service_helper.dart';
 import 'package:finamp/services/finamp_settings_helper.dart';
 import 'package:finamp/services/finamp_user_helper.dart';
 import 'package:finamp/services/item_by_id_provider.dart';
 import 'package:finamp/services/music_providers.dart';
+import 'package:finamp/services/music_screen_navigation.dart';
 import 'package:finamp/screens/settings_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logging/logging.dart';
 
@@ -56,7 +53,6 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
 
   TabController? _tabController;
 
-  final _audioServiceHelper = GetIt.instance<AudioServiceHelper>();
   QueueItemSource get musicScreenSource => QueueItemSource.rawId(
     type: ref.watch(finampSettingsProvider.onlyShowFavorites)
         ? QueueItemSourceType.favorites
@@ -91,10 +87,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
     if (widget.singleTabConfig != null) {
       _tabController = TabController(length: 1, vsync: this, initialIndex: 0);
     } else {
-      final tabs = ref
-          .watch(finampSettingsProvider.tabOrder)
-          .where((x) => x.isTab)
-          .where((e) => ref.watch(finampSettingsProvider.select((value) => value.value?.showTabs[e])) ?? false);
+      final tabs = _getEnabledTabs();
 
       _tabController = TabController(
         length: tabs.length,
@@ -106,44 +99,58 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
     _tabController!.addListener(_tabIndexCallback);
   }
 
+  List<ContentType> _getEnabledTabs() {
+    final tabs = ref
+        .watch(finampSettingsProvider.tabOrder)
+        .where((tab) => tab.isTab)
+        .where((tab) => ref.watch(finampSettingsProvider.select((value) => value.value?.showTabs[tab])) ?? false)
+        .toList();
+    tabs.remove(ContentType.playlists);
+    final homeIndex = tabs.indexOf(ContentType.home);
+    tabs.insert(homeIndex < 0 ? 0 : homeIndex + 1, ContentType.playlists);
+    return tabs;
+  }
+
   @override
   void initState() {
     super.initState();
+    musicScreenNavigationRequest.addListener(_handleNavigationRequest);
   }
 
   @override
   void dispose() {
+    musicScreenNavigationRequest.removeListener(_handleNavigationRequest);
     _tabController?.dispose();
     textEditingController.dispose();
     super.dispose();
   }
 
+  void _handleNavigationRequest() {
+    // Single-section MusicScreens are pushed from detail pages. Their bottom
+    // navigation should be handled by the main MusicScreen underneath.
+    if (widget.singleTabConfig != null) return;
+
+    final index = musicScreenNavigationRequest.value;
+    if (index == null || !mounted) return;
+    musicScreenNavigationRequest.value = null;
+
+    _selectBottomNavigationDestination(index, _getEnabledTabsForNavigation());
+  }
+
+  List<ContentType> _getEnabledTabsForNavigation() {
+    final tabs = ref
+        .read(finampSettingsProvider.tabOrder)
+        .where((tab) => tab.isTab)
+        .where((tab) => ref.read(finampSettingsProvider.select((value) => value.value?.showTabs[tab])) ?? false)
+        .toList();
+    tabs.remove(ContentType.playlists);
+    final homeIndex = tabs.indexOf(ContentType.home);
+    tabs.insert(homeIndex < 0 ? 0 : homeIndex + 1, ContentType.playlists);
+    return tabs;
+  }
+
   FloatingActionButton? getFloatingActionButton(List<ContentType> sortedTabs) {
-    final currentTab = sortedTabs.elementAt(_tabController!.index);
-    // Show the floating action button only on the albums, artists, generes and tracks tab.
-    if (_tabController!.index == sortedTabs.indexOf(ContentType.tracks)) {
-      return FloatingActionButton(
-        tooltip: AppLocalizations.of(context)!.shuffleAll,
-        onPressed: () async {
-          try {
-            final config = sortAndFilterControllerMap[currentTab]!.resolveConfig();
-            BaseItemDto? genreFilter;
-            if (config.genreFilter != null) {
-              genreFilter = await ref.read(itemByIdProvider(config.genreFilter!.id).future);
-            }
-            await _audioServiceHelper.shuffleAll(
-              onlyShowFavorites: config.filters.any((filter) => filter.type == ItemFilterType.isFavorite),
-              genreFilter: genreFilter,
-            );
-          } catch (e) {
-            GlobalSnackbar.error(e);
-          }
-        },
-        child: const Icon(TablerIcons.arrows_shuffle),
-      );
-    } else {
-      return null;
-    }
+    return null;
   }
 
   void refreshTab(ContentType tabType) {
@@ -166,9 +173,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
               CollectionHomeSection() => ContentType.mixed,
             },
           ]
-        : ref
-              .watch(finampSettingsProvider.tabOrder)
-              .where((e) => ref.watch(finampSettingsProvider.showTabs(e)) ?? false);
+        : _getEnabledTabs();
 
     if (sortedTabs.length != _tabController?.length) {
       _musicScreenLogger.info(
@@ -191,6 +196,8 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
         : sortedTabs.elementAt(_tabController!.index) == ContentType.home
         ? 0
         : 2;
+    final isHomePage =
+        widget.singleTabConfig == null && sortedTabs.elementAt(_tabController!.index) == ContentType.home;
 
     // If this setting changes, the app bar will change its preferred height, so rebuild the scaffold.
     ref.watch(finampSettingsProvider.showQuickActionsBanner);
@@ -204,7 +211,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
       },
       child: Scaffold(
         extendBody: false,
-        appBar: isSearching || isAccountPage
+        appBar: isSearching || isAccountPage || isHomePage
             ? null
             : FinampMusicScreenHeader(
                 singleTabConfig: widget.singleTabConfig,
@@ -235,26 +242,11 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
               ],
               selectedIndex: selectedBottomNavIndex,
               onDestinationSelected: (index) {
-                if (index == 0) {
-                  _stopSearching();
-                  setState(() => isAccountPage = false);
-                  final homeIndex = sortedTabs.toList().indexOf(ContentType.home);
-                  if (homeIndex >= 0) _tabController!.animateTo(homeIndex);
-                } else if (index == 1) {
-                  setState(() {
-                    isAccountPage = false;
-                    isSearching = true;
-                    searchQuery = '';
-                    textEditingController.clear();
-                  });
-                } else if (index == 2) {
-                  _stopSearching();
-                  setState(() => isAccountPage = false);
-                  final libraryIndex = sortedTabs.toList().indexOf(ContentType.albums);
-                  if (libraryIndex >= 0) _tabController!.animateTo(libraryIndex);
+                if (widget.singleTabConfig != null) {
+                  musicScreenNavigationRequest.value = index;
+                  Navigator.of(context).popUntil((route) => route.isFirst);
                 } else {
-                  _stopSearching();
-                  setState(() => isAccountPage = true);
+                  _selectBottomNavigationDestination(index, sortedTabs.toList());
                 }
               },
             ),
@@ -325,31 +317,46 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
                                       .toList();
                                   return ListView.builder(
                                     itemCount: results.length,
-                                itemBuilder: (context, index) {
-                                  final item = results[index];
-                                  if (BaseItemDtoType.fromItem(item) != BaseItemDtoType.track) {
-                                    return ItemWrapper(item: item);
-                                  }
-                                  return Dismissible(
-                                    key: ValueKey('search-track-${item.id}'),
-                                    direction: DismissDirection.startToEnd,
-                                    background: Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(left: 24),
-                                        child: Icon(
-                                          Icons.queue_music,
-                                          color: Theme.of(context).colorScheme.primary,
+                                    itemBuilder: (context, index) {
+                                      final item = results[index];
+                                      if (BaseItemDtoType.fromItem(item) != BaseItemDtoType.track) {
+                                        return ItemWrapper(item: item);
+                                      }
+                                      final leftToRightAction = ref.watch(finampSettingsProvider.itemSwipeActionLeftToRight);
+                                      final rightToLeftAction = ref.watch(finampSettingsProvider.itemSwipeActionRightToLeft);
+                                      final canSwipeRight = leftToRightAction != ItemSwipeActions.nothing;
+                                      final canSwipeLeft = rightToLeftAction != ItemSwipeActions.nothing;
+                                      return Dismissible(
+                                        key: ValueKey('search-track-${item.id}'),
+                                        direction: switch ((canSwipeRight, canSwipeLeft)) {
+                                          (true, true) => DismissDirection.horizontal,
+                                          (true, false) => DismissDirection.startToEnd,
+                                          (false, true) => DismissDirection.endToStart,
+                                          (false, false) => DismissDirection.none,
+                                        },
+                                        dismissThresholds: const {
+                                          DismissDirection.startToEnd: 0.2,
+                                          DismissDirection.endToStart: 0.2,
+                                        },
+                                        background: buildSwipeActionBackground(
+                                          context: context,
+                                          direction: DismissDirection.startToEnd,
+                                          action: leftToRightAction,
                                         ),
-                                      ),
-                                    ),
-                                    confirmDismiss: (_) => onConfirmPlayableDismiss(
-                                      followUpAction: ItemSwipeActions.addToQueue,
-                                      item: Track.fromItem(item),
-                                    ),
-                                    child: ItemWrapper(item: item),
-                                  );
-                                },
+                                        secondaryBackground: buildSwipeActionBackground(
+                                          context: context,
+                                          direction: DismissDirection.endToStart,
+                                          action: rightToLeftAction,
+                                        ),
+                                        confirmDismiss: (direction) => onConfirmPlayableDismiss(
+                                          followUpAction: direction == DismissDirection.startToEnd
+                                              ? leftToRightAction
+                                              : rightToLeftAction,
+                                          item: Track.fromItem(item),
+                                        ),
+                                        child: ItemWrapper(item: item),
+                                      );
+                                    },
                                   );
                                 },
                               ),
@@ -359,11 +366,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
             }
             final child = TabBarView(
               controller: _tabController,
-              physics: ref.watch(finampSettingsProvider.disableGesture) || MediaQuery.disableAnimationsOf(context)
-                  ? const NeverScrollableScrollPhysics()
-                  : widget.singleTabConfig != null
-                  ? NeverScrollableScrollPhysics()
-                  : AlwaysScrollableScrollPhysics(),
+              physics: const NeverScrollableScrollPhysics(),
               dragStartBehavior: DragStartBehavior.down,
               children: sortedTabs.map((tabType) {
                 if (tabType == ContentType.home && widget.singleTabConfig == null) {
@@ -431,7 +434,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
                       child: Material(
                         child: MusicScreenTabView(
                           refresh: refreshMap[tabType],
-                          allowTrackGestures: widget.singleTabConfig != null,
+                          allowTrackGestures: true,
                           displayable: displayable,
                         ),
                       ),
@@ -446,6 +449,31 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
         ),
       ),
     );
+  }
+
+  void _selectBottomNavigationDestination(int index, List<ContentType> sortedTabs) {
+    if (index == 0) {
+      _stopSearching();
+      setState(() => isAccountPage = false);
+      final homeIndex = sortedTabs.indexOf(ContentType.home);
+      if (homeIndex >= 0) _tabController!.animateTo(homeIndex);
+    } else if (index == 1) {
+      setState(() {
+        isAccountPage = false;
+        isSearching = true;
+        searchQuery = '';
+        textEditingController.clear();
+      });
+    } else if (index == 2) {
+      _stopSearching();
+      setState(() => isAccountPage = false);
+      var libraryIndex = sortedTabs.indexOf(ContentType.playlists);
+      if (libraryIndex < 0) libraryIndex = sortedTabs.indexOf(ContentType.albums);
+      if (libraryIndex >= 0) _tabController!.animateTo(libraryIndex);
+    } else {
+      _stopSearching();
+      setState(() => isAccountPage = true);
+    }
   }
 }
 

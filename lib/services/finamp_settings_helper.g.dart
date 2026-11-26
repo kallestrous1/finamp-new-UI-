@@ -1371,6 +1371,17 @@ extension FinampSetters on FinampSettingsHelper {
     ).put("FinampSettings", finampSettingsTemp);
   }
 
+  static void setPinnedHomeItemIds(List<String>? newPinnedHomeItemIds) {
+    FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
+    if (finampSettingsTemp.pinnedHomeItemIds == newPinnedHomeItemIds) {
+      newPinnedHomeItemIds = newPinnedHomeItemIds?.toList();
+    }
+    finampSettingsTemp.pinnedHomeItemIds = newPinnedHomeItemIds;
+    Hive.box<FinampSettings>(
+      "FinampSettings",
+    ).put("FinampSettings", finampSettingsTemp);
+  }
+
   static void setBufferDuration(Duration newBufferDuration) {
     FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
     finampSettingsTemp.bufferDuration = newBufferDuration;
@@ -1833,6 +1844,10 @@ extension FinampSettingsProviderSelectors on StreamProvider<FinampSettings> {
   );
   ProviderListenable<int?> get playerQueueLimit => finampSettingsProvider
       .select((value) => value.requireValue.playerQueueLimit);
+  ProviderListenable<List<String>?> get pinnedHomeItemIds =>
+      finampSettingsProvider.select(
+        (value) => value.requireValue.pinnedHomeItemIds,
+      );
   ProviderListenable<DownloadProfile> get downloadTranscodingProfile =>
       finampSettingsProvider.select(
         (value) => value.requireValue.downloadTranscodingProfile,

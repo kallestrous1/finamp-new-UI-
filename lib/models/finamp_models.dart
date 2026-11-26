@@ -180,8 +180,8 @@ class DefaultSettings {
     ContentType.tracks: true,
     ContentType.genres: true,
   };
-  static const itemSwipeActionLeftToRight = ItemSwipeActions.nothing;
-  static const itemSwipeActionRightToLeft = ItemSwipeActions.addToNextUp;
+  static const itemSwipeActionLeftToRight = ItemSwipeActions.addToNextUp;
+  static const itemSwipeActionRightToLeft = ItemSwipeActions.playNext;
   static const loopMode = FinampLoopMode.none;
   static const playbackSpeed = 1.0;
   static const playbackPitch = 1.0;
@@ -294,6 +294,7 @@ class DefaultSettings {
   static const forceAudioOffloadingOnAndroid = false;
   static const verboseLogging = false;
   static const previousTracksPersistenceMode = PreviousTracksPersistenceMode.persistent;
+  static const pinnedHomeItemIds = <String>[];
   static final homeScreenConfiguration = FinampHomeScreenConfiguration(
     actions: [
       QuickActionConfig(action: FinampQuickActions.shuffleTracks),
@@ -493,6 +494,7 @@ class FinampSettings {
     this.minimizeToTray = DefaultSettings.minimizeToTray,
     this.startMinimizedToTray = DefaultSettings.startMinimizedToTray,
     this.followRedirects = DefaultSettings.followRedirects,
+    this.pinnedHomeItemIds = DefaultSettings.pinnedHomeItemIds,
   });
 
   @HiveField(0, defaultValue: DefaultSettings.isOffline)
@@ -1019,6 +1021,10 @@ class FinampSettings {
   /// The maximum size we want a queue to reach.  We will not hard-enforce this, but individual items will be trimmed
   /// when adding to queue and we will cancel auto-restore for queues over this size.
   int? playerQueueLimit;
+
+  /// Jellyfin item IDs pinned above the other items on the home page.
+  @HiveField(167, defaultValue: DefaultSettings.pinnedHomeItemIds)
+  List<String>? pinnedHomeItemIds;
 
   static Future<FinampSettings> create() async {
     final downloadLocation = await DownloadLocation.create(
