@@ -1,6 +1,7 @@
 import 'package:finamp/components/PlayerScreen/artist_chip.dart';
 import 'package:finamp/components/AlbumScreen/download_button.dart';
 import 'package:finamp/components/favorite_button.dart';
+import 'package:finamp/screens/add_songs_to_playlist_screen.dart';
 import 'package:finamp/extensions/localizations.dart';
 import 'package:finamp/components/album_image.dart';
 import 'package:finamp/components/MusicScreen/item_wrapper.dart';
@@ -56,10 +57,17 @@ class AlbumScreenContentFlexibleSpaceBar extends ConsumerWidget {
                   parentItem.name ?? context.l10n.unknownName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 24, fontWeight: FontWeight.w600),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).iconTheme.color,
+                  ),
                 ),
                 if (BaseItemDtoType.fromItem(parentItem) == BaseItemDtoType.playlist)
-                  Text(context.l10n.playlists, style: Theme.of(context).textTheme.bodySmall)
+                  Text(
+                    context.l10n.playlists,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).iconTheme.color),
+                  )
                 else
                   ArtistChips(
                     baseItem: parentItem,
@@ -67,9 +75,27 @@ class AlbumScreenContentFlexibleSpaceBar extends ConsumerWidget {
                     backgroundColor: Colors.transparent,
                   ),
                 const SizedBox(height: 4),
-                Row(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    FavoriteButton(item: parentItem, visualDensity: VisualDensity.compact),
+                    Theme(
+                      data: Theme.of(context).copyWith(
+                        iconButtonTheme: IconButtonThemeData(
+                          style: IconButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(44, 48),
+                            visualDensity: const VisualDensity(horizontal: -2),
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                    FavoriteButton(
+                      item: parentItem,
+                      color: Theme.of(context).iconTheme.color,
+                      visualDensity: VisualDensity.compact,
+                    ),
                     DownloadButton(
                       item: DownloadStub.fromItem(type: DownloadItemType.collection, item: parentItem),
                       children: items,
@@ -94,6 +120,21 @@ class AlbumScreenContentFlexibleSpaceBar extends ConsumerWidget {
                               order: FinampPlaybackOrder.linear,
                             ),
                     ),
+                        ],
+                      ),
+                    ),
+                    if (BaseItemDtoType.fromItem(parentItem) == BaseItemDtoType.playlist)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 2),
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary),
+                          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => AddSongsToPlaylistScreen(playlist: parentItem),
+                          )),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Add songs'),
+                        ),
+                      ),
                   ],
                 ),
               ],

@@ -290,9 +290,13 @@ class NowPlayingBar extends ConsumerWidget {
                                         mainAxisAlignment: MainAxisAlignment.center,
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          OneLineMarqueeHelper(
+                                          StreamBuilder<String?>(
+                                            stream: GetIt.instance<MusicPlayerBackgroundTask>().radioTrackTitleStream,
+                                            builder: (context, radioTitleSnapshot) => OneLineMarqueeHelper(
                                             key: ValueKey(currentTrack.item.id),
-                                            text: currentTrack.item.title,
+                                            text: currentTrack.source.type == QueueItemSourceType.radio
+                                                ? radioTitleSnapshot.data ?? currentTrack.item.title
+                                                : currentTrack.item.title,
                                             style: TextStyle(
                                               fontSize: 14.5,
                                               height: 26 / 20,
@@ -300,6 +304,7 @@ class NowPlayingBar extends ConsumerWidget {
                                               fontWeight: Theme.brightnessOf(context) == Brightness.light
                                                   ? FontWeight.w500
                                                   : FontWeight.w600,
+                                            ),
                                             ),
                                           ),
                                           const SizedBox(height: 4),

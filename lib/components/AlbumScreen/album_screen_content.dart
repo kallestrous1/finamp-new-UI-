@@ -125,7 +125,7 @@ class _AlbumScreenContentState extends ConsumerState<AlbumScreenContent> {
               title: null,
               expandedHeight: kToolbarHeight + 210 + 8 + 32 + 30 + 4 + 48 + 48,
               // collapsedHeight: kToolbarHeight + 125 + 80,
-              leading: FinampAppBarBackButton(),
+              leading: FinampAppBarBackButton(iconSize: 42, verticalOffset: 3),
               pinned: true,
               centerTitle: false,
               titleSpacing: 0,

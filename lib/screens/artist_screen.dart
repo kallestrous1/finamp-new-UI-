@@ -1,5 +1,6 @@
 import 'package:finamp/components/ArtistScreen/artist_screen_content.dart';
 import 'package:finamp/components/now_playing_bar.dart';
+import 'package:finamp/components/finamp_bottom_navigation_bar.dart';
 import 'package:finamp/models/jellyfin_models.dart';
 import 'package:finamp/services/finamp_user_helper.dart';
 import 'package:finamp/services/music_screen_navigation.dart';
@@ -35,14 +36,8 @@ class ArtistScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const NowPlayingBar(bottomSafeArea: false),
-          NavigationBar(
-            selectedIndex: 2,
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-              NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
-              NavigationDestination(icon: Icon(Icons.library_music_outlined), label: 'Library'),
-              NavigationDestination(icon: Icon(Icons.account_circle_outlined), label: 'Account'),
-            ],
+          FinampBottomNavigationBar(
+            selectedIndex: 3,
             onDestinationSelected: (index) {
               musicScreenNavigationRequest.value = index;
               Navigator.of(context).pop();

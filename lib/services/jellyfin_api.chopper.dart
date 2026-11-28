@@ -190,6 +190,23 @@ final class _$JellyfinApi extends JellyfinApi {
   }
 
   @override
+  Future<dynamic> getDisplayPreferences({required String displayPreferencesId, required String userId, required String clientName}) async {
+    final Uri $url = Uri.parse('/DisplayPreferences/${displayPreferencesId}').replace(queryParameters: <String, dynamic>{'userId': userId, 'client': clientName});
+    final Request $request = Request('GET', $url, this.client.baseUrl);
+    final Response<dynamic> $response = await client.send<dynamic, dynamic>($request, requestConverter: JsonConverter.requestFactory, responseConverter: JsonConverter.responseFactory);
+    return $response.bodyOrThrow;
+  }
+
+  @override
+  Future<dynamic> updateDisplayPreferences({required String displayPreferencesId, required String userId, required String clientName, required Map<String, dynamic> preferences}) async {
+    final Uri $url = Uri.parse('/DisplayPreferences/${displayPreferencesId}').replace(queryParameters: <String, dynamic>{'userId': userId, 'client': clientName});
+    final Map<String, String> $headers = {'Content-Type': 'application/json'};
+    final Request $request = Request('POST', $url, this.client.baseUrl, body: preferences, headers: $headers);
+    final Response<dynamic> $response = await client.send<dynamic, dynamic>($request, requestConverter: JsonConverter.requestFactory, responseConverter: JsonConverter.responseFactory);
+    return $response.bodyOrThrow;
+  }
+
+  @override
   Future<dynamic> getUserById(String id) async {
     final Uri $url = Uri.parse('/Users/${id}');
     final Request $request = Request('GET', $url, client.baseUrl);

@@ -1,6 +1,5 @@
 import 'package:finamp/components/Buttons/cta_medium.dart';
 import 'package:finamp/components/Buttons/simple_button.dart';
-import 'package:finamp/components/finamp_icon.dart';
 import 'package:finamp/components/LoginScreen/login_user_selection_page.dart';
 import 'package:finamp/components/global_snackbar.dart';
 import 'package:finamp/l10n/app_localizations.dart';
@@ -51,7 +50,7 @@ class _LoginAuthenticationPageState extends State<LoginAuthenticationPage> {
         child: Center(
           child: Column(
             children: [
-              Padding(padding: const EdgeInsets.only(top: 32.0, bottom: 20.0), child: FinampIcon(75, 75)),
+              Padding(padding: const EdgeInsets.only(top: 32.0, bottom: 20.0), child: Image.asset("images/logo_flower.png", height: 90, filterQuality: FilterQuality.medium)),
               Text(
                 AppLocalizations.of(context)!.loginFlowAuthenticationHeading,
                 style: Theme.of(context).textTheme.headlineMedium,

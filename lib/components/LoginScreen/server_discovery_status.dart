@@ -50,11 +50,28 @@ class _ServerDiscoveryStatusState extends State<ServerDiscoveryStatus> {
             Flexible(child: Text(strings.loginFlowLocalNetworkServersScanningForServers, style: style)),
           ],
         ),
-        if (_initialWaitComplete && !widget.hasServers)
+        if (_initialWaitComplete && !widget.hasServers) ...[
           Padding(
             padding: const EdgeInsets.only(top: 8.0),
             child: Text(strings.loginFlowLocalNetworkServersNoResults, textAlign: TextAlign.center, style: style),
           ),
+          Padding(
+            padding: const EdgeInsets.only(top: 16.0),
+            child: Text(
+              "How to find your server address:\n"
+              "1. On the computer running Jellyfin, open Jellyfin in a web browser "
+              "(on Windows: right-click the Jellyfin tray icon and choose \"Open Jellyfin\"). "
+              "The address shown in the browser's address bar is your server address.\n"
+              "2. If it shows \"localhost\", replace that with the computer's local IP address. "
+              "On Windows, run \"ipconfig\" and use the \"IPv4 Address\"; on macOS, open "
+              "System Settings > Wi-Fi > Details. The address usually starts with 192.168.\n"
+              "3. Enter it with the port, e.g. 192.168.1.20:8096 (8096 is Jellyfin's default port).\n"
+              "\n"
+              "Make sure your phone is on the same Wi-Fi network as the server.",
+              style: style,
+            ),
+          ),
+        ],
       ],
     );
   }

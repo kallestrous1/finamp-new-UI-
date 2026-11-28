@@ -71,6 +71,23 @@ abstract class JellyfinApi extends ChopperService {
   Future<dynamic> getUser();
 
   @FactoryConverter(request: JsonConverter.requestFactory, response: JsonConverter.responseFactory<dynamic, dynamic>)
+  @GET(path: "/DisplayPreferences/{displayPreferencesId}")
+  Future<dynamic> getDisplayPreferences({
+    @Path() required String displayPreferencesId,
+    @Query() required String userId,
+    @Query("client") required String clientName,
+  });
+
+  @FactoryConverter(request: JsonConverter.requestFactory, response: JsonConverter.responseFactory<dynamic, dynamic>)
+  @POST(path: "/DisplayPreferences/{displayPreferencesId}")
+  Future<dynamic> updateDisplayPreferences({
+    @Path() required String displayPreferencesId,
+    @Query() required String userId,
+    @Query("client") required String clientName,
+    @Body() required Map<String, dynamic> preferences,
+  });
+
+  @FactoryConverter(request: JsonConverter.requestFactory, response: JsonConverter.responseFactory<dynamic, dynamic>)
   @GET(path: "/Users/{id}")
   Future<dynamic> getUserById(@Path() String id);
 

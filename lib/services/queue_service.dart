@@ -704,6 +704,7 @@ class QueueService {
     FinampPlaybackOrder? order,
     int? startingIndex,
     bool skipRadioCacheInvalidation = false,
+    bool beginPlaying = true,
   }) async {
     // _initialQueue = list; // save original PlaybackList for looping/restarting and meta info
 
@@ -729,6 +730,7 @@ class QueueService {
       order: order,
       initialIndex: startingIndex,
       skipRadioCacheInvalidation: skipRadioCacheInvalidation,
+      beginPlaying: beginPlaying,
     );
     _queueServiceLogger.info(
       "Started playing '${source.name.getLocalized(GlobalSnackbar.requireL10n)}' (${source.type}) in order $order from index $startingIndex",

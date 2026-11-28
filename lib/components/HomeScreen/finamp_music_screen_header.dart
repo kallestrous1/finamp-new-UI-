@@ -54,7 +54,10 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
 
   bool get backButtonInsteadOfTabs => singleTabConfig != null;
 
-  double get _upperToolbarHeight => backButtonInsteadOfTabs ? kToolbarHeight : kToolbarHeight - 55;
+  double get _upperToolbarHeight =>
+      backButtonInsteadOfTabs || (Platform.isLinux || Platform.isWindows || Platform.isMacOS)
+          ? kToolbarHeight
+          : kToolbarHeight - 55;
 
   @override
   Size get preferredSize => Size.fromHeight(
@@ -354,3 +357,4 @@ extension on Path {
   void cubicToPoints(Offset p1, Offset p2, Offset p3) => cubicTo(p1.dx, p1.dy, p2.dx, p2.dy, p3.dx, p3.dy);
   void lineToPoint(Offset p1) => lineTo(p1.dx, p1.dy);
 }
+

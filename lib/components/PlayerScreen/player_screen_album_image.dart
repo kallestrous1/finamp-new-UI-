@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:finamp/components/PlayerScreen/queue_source_helper.dart';
 import 'package:finamp/l10n/app_localizations.dart';
 import 'package:finamp/models/finamp_models.dart';
+import 'package:finamp/models/jellyfin_models.dart' as jf;
+import 'package:finamp/models/radio_station.dart';
 import 'package:finamp/services/feedback_helper.dart';
 import 'package:finamp/services/finamp_settings_helper.dart';
 import 'package:finamp/services/music_player_background_task.dart';
@@ -10,6 +13,7 @@ import 'package:finamp/services/queue_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get_it/get_it.dart';
+import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:simple_gesture_detector/simple_gesture_detector.dart';
 
 import '../../menus/track_menu.dart';
@@ -64,7 +68,9 @@ class PlayerScreenAlbumImage extends ConsumerWidget {
               },
               onDoubleTap: () {
                 final currentTrack = queueService.getCurrentTrack();
-                if (currentTrack?.baseItem != null && !FinampSettingsHelper.finampSettings.isOffline) {
+                if (currentTrack?.source.type == QueueItemSourceType.radio) {
+                  unawaited(_toggleRadioFavorite(currentTrack!.baseItem));
+                } else if (currentTrack?.baseItem != null && !FinampSettingsHelper.finampSettings.isOffline) {
                   ref.read(isFavoriteProvider(currentTrack!.baseItem).notifier).toggleFavorite();
                 }
               },
@@ -94,21 +100,7 @@ class PlayerScreenAlbumImage extends ConsumerWidget {
                   final verticalPadding = constraints.maxHeight * ((minPadding + 2) / 100.0);
                   return Padding(
                     padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: verticalPadding),
-                    child: AlbumImage(
-                      imageListenable: currentAlbumImageProvider,
-                      borderRadius: BorderRadius.circular(8.0),
-                      // Load player cover at max size to allow more seamless scaling
-                      autoScale: false,
-                      decoration: BoxDecoration(
-                        boxShadow: [
-                          BoxShadow(
-                            blurRadius: 24,
-                            offset: const Offset(0, 4),
-                            color: Colors.black.withValues(alpha: 0.3),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: _radioStationArtwork(context, currentTrack),
                   );
                 },
               ),
@@ -117,5 +109,64 @@ class PlayerScreenAlbumImage extends ConsumerWidget {
         );
       },
     );
+  }
+
+  Widget _radioStationArtwork(BuildContext context, FinampQueueItem? currentTrack) {
+    final fallback = AlbumImage(
+      imageListenable: currentAlbumImageProvider,
+      borderRadius: BorderRadius.circular(8.0),
+      autoScale: false,
+      decoration: BoxDecoration(
+        boxShadow: [BoxShadow(blurRadius: 24, offset: const Offset(0, 4), color: Colors.black.withValues(alpha: 0.3))],
+      ),
+    );
+    if (currentTrack?.source.type != QueueItemSourceType.radio || currentTrack?.baseItem == null) {
+      return fallback;
+    }
+
+    return FutureBuilder<String?>(
+      future: _getRadioStationImage(currentTrack!.baseItem!.id.raw),
+      builder: (context, snapshot) {
+        final imageUrl = snapshot.data;
+        if (imageUrl == null || Uri.tryParse(imageUrl)?.hasScheme != true) return fallback;
+        return AspectRatio(
+          aspectRatio: 1,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.network(
+              imageUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => fallback,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<String?> _getRadioStationImage(String stationId) async {
+    final box = Hive.isBoxOpen('RadioStationImages')
+        ? Hive.box<String>('RadioStationImages')
+        : await Hive.openBox<String>('RadioStationImages');
+    return box.get(stationId);
+  }
+
+  Future<void> _toggleRadioFavorite(jf.BaseItemDto item) async {
+    final favorites = Hive.isBoxOpen('RadioStations')
+        ? Hive.box<String>('RadioStations')
+        : await Hive.openBox<String>('RadioStations');
+    final id = item.id.raw;
+    if (favorites.containsKey(id)) {
+      await favorites.delete(id);
+    } else {
+      final station = RadioStation(
+        id: id,
+        name: item.name ?? 'Radio station',
+        url: item.path ?? '',
+        country: item.productionLocations?.join(', '),
+        tags: item.tags?.join(','),
+      );
+      await favorites.put(id, jsonEncode(station.toJson()));
+    }
   }
 }

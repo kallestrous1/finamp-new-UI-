@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:finamp/components/MusicScreen/item_wrapper.dart';
 import 'package:finamp/components/MusicScreen/music_screen_tab_view.dart';
 import 'package:finamp/extensions/localizations.dart';
@@ -6,6 +8,7 @@ import 'package:finamp/models/jellyfin_models.dart';
 import 'package:finamp/services/finamp_settings_helper.dart';
 import 'package:finamp/services/finamp_user_helper.dart';
 import 'package:finamp/services/jellyfin_api_helper.dart';
+import 'package:finamp/services/pinned_items_sync_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get_it/get_it.dart';
@@ -26,6 +29,7 @@ class _HomeScreenContentState extends ConsumerState<HomeScreenContent> {
   @override
   void initState() {
     super.initState();
+    unawaited(PinnedItemsSyncService.instance.sync().catchError((_) {}));
     _itemsFuture = _loadItems();
     widget.refresh?.callback = _refresh;
   }
@@ -63,10 +67,13 @@ class _HomeScreenContentState extends ConsumerState<HomeScreenContent> {
   }
 
   void _togglePinned(BaseItemDto item) {
-    final pinnedItemIds = [...?FinampSettingsHelper.finampSettings.pinnedHomeItemIds];
-    final itemId = item.id.raw;
-    if (!pinnedItemIds.remove(itemId)) pinnedItemIds.insert(0, itemId);
-    FinampSetters.setPinnedHomeItemIds(pinnedItemIds);
+    unawaited(PinnedItemsSyncService.instance.toggle(item.id.raw).then((changed) {
+      if (!changed && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('You can pin up to 10 items.')),
+        );
+      }
+    }));
   }
 
   @override
@@ -150,3 +157,4 @@ class HomeScreenSectionContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const SizedBox.shrink();
 }
+

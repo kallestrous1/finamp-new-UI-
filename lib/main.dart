@@ -115,6 +115,8 @@ import 'screens/view_selector.dart';
 import 'screens/volume_normalization_settings_screen.dart';
 import 'services/audio_service_helper.dart';
 import 'services/jellyfin_api_helper.dart';
+import 'services/radio_favorites_service.dart';
+import 'services/pinned_items_sync_service.dart';
 import 'services/music_player_background_task.dart';
 import 'setup_logging.dart';
 
@@ -245,6 +247,8 @@ Future<void> _setupEdgeToEdgeOverlayStyle() async {
 
 Future<void> _setupJellyfinApiData() async {
   GetIt.instance.registerSingleton(JellyfinApiHelper());
+  GetIt.instance.registerSingleton(RadioFavoritesService());
+  GetIt.instance.registerSingleton(PinnedItemsSyncService());
 }
 
 void _setupOfflineListenLogHelper() {
@@ -340,6 +344,7 @@ Future<void> setupHive() async {
     Hive.openBox<FinampStorableQueueInfo>("Queues", path: dir.path),
     Hive.openBox<OfflineListen>("OfflineListens", path: dir.path),
     Hive.openBox<RawThemeResult>("CachedThemes", path: dir.path),
+    Hive.openBox<String>("RadioStations", path: dir.path),
   ]);
 
   // If the settings box is empty, we add an initial settings value here.
@@ -384,6 +389,12 @@ Future<void> _setupProviders({bool integrationTesting = false}) async {
   DataSourceService.create();
   await startNetworkAutomation();
   GetIt.instance<JellyfinApiHelper>().setUpSettingsListener();
+  container.listen(finampSettingsProvider.isOffline, (previous, isOffline) {
+    if (previous == true && isOffline == false) {
+      unawaited(GetIt.instance<RadioFavoritesService>().sync().catchError((_) {}));
+      unawaited(PinnedItemsSyncService.instance.sync().catchError((_) {}));
+    }
+  });
 
   unawaited(
     Stream<void>.periodic(Duration(seconds: 1)).forEach((_) {

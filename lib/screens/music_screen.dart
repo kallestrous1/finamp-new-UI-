@@ -6,6 +6,7 @@ import 'package:finamp/components/MusicScreen/music_screen_tab_view.dart';
 import 'package:finamp/components/AlbumScreen/track_list_tile.dart';
 import 'package:finamp/components/MusicScreen/sort_and_filter_row.dart';
 import 'package:finamp/components/now_playing_bar.dart';
+import 'package:finamp/components/finamp_bottom_navigation_bar.dart';
 import 'package:finamp/extensions/localizations.dart';
 import 'package:finamp/models/finamp_models.dart';
 import 'package:finamp/models/music_models.dart';
@@ -15,6 +16,7 @@ import 'package:finamp/services/item_by_id_provider.dart';
 import 'package:finamp/services/music_providers.dart';
 import 'package:finamp/services/music_screen_navigation.dart';
 import 'package:finamp/screens/settings_screen.dart';
+import 'package:finamp/screens/radio_search_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,8 +47,10 @@ class MusicScreen extends ConsumerStatefulWidget {
 
 class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderStateMixin {
   bool isSearching = false;
+  bool isRadioSearching = false;
   bool isAccountPage = false;
   TextEditingController textEditingController = TextEditingController();
+  final FocusNode radioSearchFocusNode = FocusNode();
   String? searchQuery;
   final Map<ContentType, MusicRefreshCallback> refreshMap = {};
   final Map<ContentType, SortAndFilterController> sortAndFilterControllerMap = {};
@@ -67,6 +71,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
   );
 
   void _stopSearching() {
+    radioSearchFocusNode.unfocus();
     setState(() {
       textEditingController.clear();
       searchQuery = null;
@@ -122,6 +127,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
     musicScreenNavigationRequest.removeListener(_handleNavigationRequest);
     _tabController?.dispose();
     textEditingController.dispose();
+    radioSearchFocusNode.dispose();
     super.dispose();
   }
 
@@ -190,12 +196,12 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
 
     refreshMap[sortedTabs.elementAt(_tabController!.index)] = MusicRefreshCallback();
     final selectedBottomNavIndex = isSearching
-        ? 1
+        ? (isRadioSearching ? 1 : 2)
         : isAccountPage
-        ? 3
+        ? 4
         : sortedTabs.elementAt(_tabController!.index) == ContentType.home
         ? 0
-        : 2;
+        : 3;
     final isHomePage =
         widget.singleTabConfig == null && sortedTabs.elementAt(_tabController!.index) == ContentType.home;
 
@@ -233,13 +239,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const NowPlayingBar(bottomSafeArea: false),
-            NavigationBar(
-              destinations: const [
-                NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-                NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
-                NavigationDestination(icon: Icon(Icons.library_music_outlined), label: 'Library'),
-                NavigationDestination(icon: Icon(Icons.account_circle_outlined), label: 'Account'),
-              ],
+            FinampBottomNavigationBar(
               selectedIndex: selectedBottomNavIndex,
               onDestinationSelected: (index) {
                 if (widget.singleTabConfig != null) {
@@ -264,6 +264,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
           builder: (context) {
             if (isAccountPage) return const SettingsScreen(embedded: true);
             if (isSearching) {
+              if (isRadioSearching) return RadioSearchScreen(query: searchQuery?.trim() ?? '', onQueryChanged: (value) => setState(() => searchQuery = value), controller: textEditingController, focusNode: radioSearchFocusNode);
               final query = searchQuery?.trim() ?? '';
               return Column(
                 children: [
@@ -458,13 +459,22 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
       final homeIndex = sortedTabs.indexOf(ContentType.home);
       if (homeIndex >= 0) _tabController!.animateTo(homeIndex);
     } else if (index == 1) {
+      if (isSearching && isRadioSearching) {
+        radioSearchFocusNode.requestFocus();
+        return;
+      }
+      _stopSearching();
       setState(() {
         isAccountPage = false;
         isSearching = true;
+        isRadioSearching = true;
         searchQuery = '';
         textEditingController.clear();
       });
     } else if (index == 2) {
+      _stopSearching();
+      setState(() { isAccountPage = false; isSearching = true; isRadioSearching = false; searchQuery = ''; textEditingController.clear(); });
+    } else if (index == 3) {
       _stopSearching();
       setState(() => isAccountPage = false);
       var libraryIndex = sortedTabs.indexOf(ContentType.playlists);

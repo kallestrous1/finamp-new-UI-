@@ -21,7 +21,7 @@ class ItemSwipeLeftToRightActionDropdownListTile extends ConsumerWidget {
         children: [
           Text(AppLocalizations.of(context)!.swipeLeftToRightActionSubtitle),
           FinampSettingsDropdown<ItemSwipeActions>(
-            dropdownItems: ItemSwipeActions.values
+            dropdownItems: ItemSwipeActions.selectable
                 .map((e) => DropdownMenuEntry<ItemSwipeActions>(value: e, label: e.toLocalisedString(context.l10n)))
                 .toList(),
             selectedValue: action,
@@ -51,7 +51,7 @@ class ItemSwipeRightToLeftActionDropdownListTile extends ConsumerWidget {
         children: [
           Text(AppLocalizations.of(context)!.swipeRightToLeftActionSubtitle),
           FinampSettingsDropdown<ItemSwipeActions>(
-            dropdownItems: ItemSwipeActions.values
+            dropdownItems: ItemSwipeActions.selectable
                 .map((e) => DropdownMenuEntry<ItemSwipeActions>(value: e, label: e.toLocalisedString(context.l10n)))
                 .toList(),
             selectedValue: action,

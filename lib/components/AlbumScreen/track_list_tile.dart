@@ -330,7 +330,7 @@ Future<bool> onConfirmPlayableDismiss({required ItemSwipeActions followUpAction,
     case ItemSwipeActions.addToNextUp:
       unawaited(queueService.addToNextUp(slice));
       GlobalSnackbar.message(
-        (scaffold) => AppLocalizations.of(scaffold)!.confirmAddToNextUp(sourceItemType),
+        (scaffold) => AppLocalizations.of(scaffold)!.confirmAddToQueue(sourceItemType),
         isConfirmation: true,
       );
       break;
@@ -1047,16 +1047,18 @@ class TrackListItemTile extends ConsumerWidget {
     final listTile = OverflowBuilder(
       hasOverflowed: (BoxConstraints constraints) => constraints.maxWidth > 750,
       builder: (context, showOverflowMenu) {
-        return ListTile(
-          visualDensity: const VisualDensity(horizontal: 0.0, vertical: 1.0),
-          minVerticalPadding: 0.0,
-          horizontalTitleGap: defaultTitleGap,
-          contentPadding: const EdgeInsets.symmetric(vertical: 0.0, horizontal: 0.0),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(albumCoverBorderRadius)),
-          tileColor: highlightTrack ? Theme.of(context).colorScheme.surfaceContainer : Colors.transparent,
-          leading: tileLead.children.isEmpty ? null : tileLead,
-          title: tileTitle,
-          trailing: Padding(
+        return Material(
+          type: MaterialType.transparency,
+          child: ListTile(
+            visualDensity: const VisualDensity(horizontal: 0.0, vertical: 1.0),
+            minVerticalPadding: 0.0,
+            horizontalTitleGap: defaultTitleGap,
+            contentPadding: const EdgeInsets.symmetric(vertical: 0.0, horizontal: 0.0),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(albumCoverBorderRadius)),
+            tileColor: highlightTrack ? Theme.of(context).colorScheme.surfaceContainer : Colors.transparent,
+            leading: tileLead.children.isEmpty ? null : tileLead,
+            title: tileTitle,
+            trailing: Padding(
             padding: const EdgeInsets.only(right: 4.0),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -1133,8 +1135,9 @@ class TrackListItemTile extends ConsumerWidget {
                   ),
               ],
             ),
+            ),
+            onTap: onTap,
           ),
-          onTap: onTap,
         );
       },
     );

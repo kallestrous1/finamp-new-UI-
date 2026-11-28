@@ -3225,6 +3225,11 @@ enum ItemSwipeActions {
   @HiveField(3)
   playNext;
 
+  /// Actions selectable in the swipe settings. [addToQueue] is kept in the
+  /// enum for Hive compatibility but is no longer offered.
+  static List<ItemSwipeActions> get selectable =>
+      values.where((e) => e != ItemSwipeActions.addToQueue).toList();
+
   /// Human-readable version of this enum.
   @override
   @Deprecated("Use toLocalisedString when possible")
@@ -3237,7 +3242,7 @@ enum ItemSwipeActions {
       case ItemSwipeActions.addToQueue:
         return l10n.addToQueue;
       case ItemSwipeActions.addToNextUp:
-        return l10n.addToNextUp;
+        return l10n.addToQueue;
       case ItemSwipeActions.playNext:
         return l10n.playNext;
     }

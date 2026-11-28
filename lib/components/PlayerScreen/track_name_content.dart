@@ -2,14 +2,17 @@ import 'package:finamp/components/AddToPlaylistScreen/add_to_playlist_button.dar
 import 'package:finamp/components/PlayerScreen/artist_chip.dart';
 import 'package:finamp/extensions/text_scaler.dart';
 import 'package:finamp/l10n/app_localizations.dart';
+import 'package:finamp/models/finamp_models.dart';
 import 'package:finamp/models/jellyfin_models.dart' as jellyfin_models;
 import 'package:finamp/screens/player_screen.dart';
 import 'package:finamp/services/finamp_settings_helper.dart';
+import 'package:finamp/services/music_player_background_task.dart';
 import 'package:finamp/services/queue_service.dart';
 import 'package:finamp/services/scrolling_text_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:get_it/get_it.dart';
 
 class TrackNameContent extends ConsumerWidget {
   const TrackNameContent(this.controller, {super.key});
@@ -39,9 +42,13 @@ class TrackNameContent extends ConsumerWidget {
             ),
             excludeSemantics: true,
             container: true,
-            child: Consumer(
+            child: StreamBuilder<String?>(
+              stream: GetIt.instance<MusicPlayerBackgroundTask>().radioTrackTitleStream,
+              builder: (context, radioTitleSnapshot) => Consumer(
               builder: (context, ref, _) {
-                final text = currentTrack.item.title;
+                final text = currentTrack.source.type == QueueItemSourceType.radio
+                    ? radioTitleSnapshot.data ?? currentTrack.item.title
+                    : currentTrack.item.title;
                 final isTwoLineMode = controller.shouldShow(PlayerHideable.twoLineTitle);
 
                 final textStyle = TextStyle(
@@ -99,6 +106,7 @@ class TrackNameContent extends ConsumerWidget {
                   );
                 }
               },
+            ),
             ),
           ),
         ),

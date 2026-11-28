@@ -3,12 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 class FinampAppBarBackButton extends StatelessWidget {
-  const FinampAppBarBackButton({super.key, this.onPressed, this.dismissDirection = AxisDirection.left});
+  const FinampAppBarBackButton({
+    super.key,
+    this.onPressed,
+    this.dismissDirection = AxisDirection.left,
+    this.iconSize = 24,
+    this.verticalOffset = 0,
+  });
 
   final VoidCallback? onPressed;
 
   /// The direction in which the screen will slide when the button is pressed.
   final AxisDirection dismissDirection;
+  final double iconSize;
+  final double verticalOffset;
 
   @override
   Widget build(BuildContext context) {
@@ -26,13 +34,17 @@ class FinampAppBarBackButton extends StatelessWidget {
     }
 
     return Navigator.of(context).canPop()
-        ? IconButtonWithSemantics(
+        ? Transform.translate(
+            offset: Offset(0, verticalOffset),
+            child: IconButtonWithSemantics(
             // padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
             label: MaterialLocalizations.of(context).backButtonTooltip,
             onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
             icon: getIcon(),
+            iconSize: iconSize,
             strokeWidth: 1.5,
             visualDensity: VisualDensity(horizontal: 0, vertical: -2),
+            ),
           )
         : SizedBox.shrink();
   }

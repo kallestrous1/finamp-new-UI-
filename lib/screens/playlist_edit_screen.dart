@@ -488,17 +488,20 @@ class _HeaderSection extends ConsumerWidget {
                           ),
                         ),
                         FormField<bool>(
-                          builder: (state) => CheckboxListTile(
-                            value: publicVisibility,
-                            title: Text(
-                              AppLocalizations.of(context)!.publiclyVisiblePlaylist,
-                              textAlign: TextAlign.left,
+                          builder: (state) => Material(
+                            type: MaterialType.transparency,
+                            child: CheckboxListTile(
+                              value: publicVisibility,
+                              title: Text(
+                                AppLocalizations.of(context)!.publiclyVisiblePlaylist,
+                                textAlign: TextAlign.left,
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(vertical: 0.0, horizontal: 4.0),
+                              onChanged: (value) {
+                                state.didChange(value);
+                                if (value != null) onVisibilityChanged(value);
+                              },
                             ),
-                            contentPadding: const EdgeInsets.symmetric(vertical: 0.0, horizontal: 4.0),
-                            onChanged: (value) {
-                              state.didChange(value);
-                              if (value != null) onVisibilityChanged(value);
-                            },
                           ),
                         ),
                         Padding(

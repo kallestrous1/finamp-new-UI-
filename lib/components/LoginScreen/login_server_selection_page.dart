@@ -1,6 +1,5 @@
 import 'package:finamp/components/Buttons/simple_button.dart';
 import 'package:finamp/components/LoginScreen/server_discovery_status.dart';
-import 'package:finamp/components/finamp_icon.dart';
 import 'package:finamp/l10n/app_localizations.dart';
 import 'package:finamp/models/jellyfin_models.dart';
 import 'package:finamp/screens/advanced_login_options_screen.dart';
@@ -132,7 +131,7 @@ class LoginServerSelectionPageState extends ConsumerState<LoginServerSelectionPa
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 32.0, bottom: 20.0),
-              child: Hero(tag: "finamp_logo", child: FinampIcon(75, 75)),
+              child: Image.asset("images/logo_flower.png", height: 90, filterQuality: FilterQuality.medium),
             ),
             Text(
               AppLocalizations.of(context)!.loginFlowServerSelectionHeading,
@@ -214,41 +213,32 @@ class LoginServerSelectionPageState extends ConsumerState<LoginServerSelectionPa
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
             ),
-            SizedBox(
-              height: 180,
-              child: ListView.builder(
-                shrinkWrap: true,
-                clipBehavior: Clip.antiAlias,
-                itemCount: widget.serverState.discoveredServers.length + 1,
-                itemBuilder: (context, index) {
-                  if (index < widget.serverState.discoveredServers.length) {
-                    // get key and value
-                    final entry = widget.serverState.discoveredServers.entries.elementAt(index);
-                    final serverUrl = entry.key;
-                    final serverInfo = entry.value;
-                    return Padding(
-                      key: ValueKey(serverUrl),
-                      padding: const EdgeInsets.only(bottom: 8.0),
-                      child: JellyfinServerSelectionWidget(
-                        baseUrl: null,
-                        serverInfo: serverInfo,
-                        onPressed: () {
-                          widget.onServerSelected?.call(serverInfo, serverUrl.toString());
-                        },
-                      ),
-                    );
-                  } else {
-                    // show loading indicator below list of discovered servers
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 12.0),
-                      child: ServerDiscoveryStatus(
-                        key: ObjectKey(widget.serverState.clientDiscoveryHandler),
-                        hasServers: widget.serverState.discoveredServers.isNotEmpty,
-                      ),
-                    );
-                  }
-                },
-              ),
+            // Not height-constrained: the page itself scrolls, so the discovered
+            // servers and the "how to find your server" help can grow freely.
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final entry in widget.serverState.discoveredServers.entries)
+                  Padding(
+                    key: ValueKey(entry.key),
+                    padding: const EdgeInsets.only(bottom: 8.0),
+                    child: JellyfinServerSelectionWidget(
+                      baseUrl: null,
+                      serverInfo: entry.value,
+                      onPressed: () {
+                        widget.onServerSelected?.call(entry.value, entry.key.toString());
+                      },
+                    ),
+                  ),
+                // show loading indicator below list of discovered servers
+                Padding(
+                  padding: const EdgeInsets.only(top: 12.0, bottom: 32.0),
+                  child: ServerDiscoveryStatus(
+                    key: ObjectKey(widget.serverState.clientDiscoveryHandler),
+                    hasServers: widget.serverState.discoveredServers.isNotEmpty,
+                  ),
+                ),
+              ],
             ),
           ],
         ),

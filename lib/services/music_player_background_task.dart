@@ -131,6 +131,11 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
   AppLocalizations? _appLocalizations;
 
   late final AudioPlayer _player;
+  final BehaviorSubject<String?> _radioTrackTitle = BehaviorSubject<String?>.seeded(null);
+  final BehaviorSubject<Map<String, dynamic>?> _radioIcyMetadata = BehaviorSubject<Map<String, dynamic>?>.seeded(null);
+
+  Stream<String?> get radioTrackTitleStream => _radioTrackTitle.stream;
+  Stream<Map<String, dynamic>?> get radioIcyMetadataStream => _radioIcyMetadata.stream;
   late final AudioPipeline _audioPipeline;
   late final List<AndroidAudioEffect> _androidAudioEffects;
   late final List<DarwinAudioEffect> _iosAudioEffects;
@@ -421,6 +426,21 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
       useProxyForRequestHeaders: false,
     );
 
+    _player.icyMetadataStream.listen((metadata) {
+      final title = metadata?.info?.title?.trim();
+      _radioTrackTitle.add(title == null || title.isEmpty ? null : title);
+      _radioIcyMetadata.add(metadata == null ? null : {
+        'title': metadata.info?.title,
+        'stream URL': metadata.info?.url,
+        'station name': metadata.headers?.name,
+        'genre': metadata.headers?.genre,
+        'homepage': metadata.headers?.url,
+        'bitrate': metadata.headers?.bitrate,
+        'metadata interval': metadata.headers?.metadataInterval,
+        'public stream': metadata.headers?.isPublic,
+      });
+    });
+
     try {
       _loudnessEnhancerEffect?.setEnabled(FinampSettingsHelper.finampSettings.volumeNormalizationActive);
       _loudnessEnhancerEffect?.setTargetGain(0.0);
@@ -452,6 +472,8 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
                 playerSequence[replayQueueIndex!].tag as FinampQueueItem?;
             if (queueItem != null) {
               _applyVolumeNormalization(queueItem.item);
+              _radioTrackTitle.add(null);
+              _radioIcyMetadata.add(null);
             }
           }
         }
@@ -1363,6 +1385,9 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
   /// Syncs the list of MediaItems (_queue) with the internal queue of the player.
   /// Called by onAddQueueItem and onUpdateQueue.
   Future<AudioSource> _queueItemToAudioSource(FinampQueueItem queueItem) async {
+    if (queueItem.source.type == QueueItemSourceType.radio) {
+      return AudioSource.uri(Uri.parse(queueItem.source.id), tag: queueItem);
+    }
     if (queueItem.item.extras!["downloadedTrackPath"] == null) {
       // If downloadedTrack wasn't passed, we assume that the item is not
       // downloaded.

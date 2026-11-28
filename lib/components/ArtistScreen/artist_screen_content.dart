@@ -268,7 +268,7 @@ class _ArtistScreenContentState extends ConsumerState<ArtistScreenContent> {
                     ? SortAndFilterRow.height + 10
                     : 0) +
                 48,
-            leading: FinampAppBarBackButton(),
+            leading: FinampAppBarBackButton(iconSize: 42, verticalOffset: 3),
             centerTitle: false,
             pinned: true,
             flexibleSpace: ArtistScreenContentFlexibleSpaceBar(

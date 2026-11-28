@@ -1,5 +1,4 @@
 import 'package:finamp/components/Buttons/simple_button.dart';
-import 'package:finamp/components/finamp_icon.dart';
 import 'package:finamp/l10n/app_localizations.dart';
 import 'package:finamp/models/jellyfin_models.dart';
 import 'package:finamp/services/feedback_helper.dart';
@@ -68,7 +67,7 @@ class _LoginUserSelectionPageState extends State<LoginUserSelectionPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(padding: const EdgeInsets.only(top: 32.0, bottom: 20.0), child: FinampIcon(75, 75)),
+            Padding(padding: const EdgeInsets.only(top: 32.0, bottom: 20.0), child: Image.asset("images/logo_flower.png", height: 90, filterQuality: FilterQuality.medium)),
             Text(
               AppLocalizations.of(context)!.loginFlowAccountSelectionHeading,
               style: Theme.of(context).textTheme.headlineMedium,

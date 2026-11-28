@@ -18,6 +18,7 @@ import 'package:get_it/get_it.dart';
 
 import '../../services/media_state_stream.dart';
 import '../../services/music_player_background_task.dart';
+import '../../services/queue_service.dart';
 
 class PlayerButtons extends ConsumerWidget {
   const PlayerButtons(this.controller, {super.key});
