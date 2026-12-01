@@ -61,7 +61,9 @@ android {
     buildTypes {
         release {
             signingConfig signingConfigs.release
-            resValue "string", "app_name", "Finamp"
+            // Separate ID and name so this fork can be installed next to the official Finamp
+            applicationIdSuffix '.beta'
+            resValue "string", "app_name", "Finamp Beta"
             // shrinkResources false
             // minifyEnabled false
         }
