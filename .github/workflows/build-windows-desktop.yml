@@ -1,0 +1,46 @@
+name: Build Windows desktop
+
+# Manual only. Produces a portable folder (zipped by GitHub), run Finamp.exe inside it.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build portable Windows app
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+    - name: Support longpaths
+      run: git config --system core.longpaths true
+
+    - uses: actions/checkout@v6
+
+    - name: Set up Rust (for smtc_windows)
+      uses: hecrj/setup-rust-action@v2
+
+    - name: Determine Flutter version
+      id: flutter-version
+      uses: ./.github/actions/flutter-version
+
+    - name: Set up Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        channel: 'stable'
+        flutter-version: ${{ steps.flutter-version.outputs.version }}
+        cache: false
+        pub-cache: true
+
+    # Run pub get separately so localizations are generated, see build.yml
+    - run: flutter pub get
+
+    - run: flutter build windows --release --no-pub
+
+    - uses: actions/upload-artifact@v6
+      with:
+        name: finamp-windows
+        path: build/windows/x64/runner/Release/
+        if-no-files-found: error
+        retention-days: 14
