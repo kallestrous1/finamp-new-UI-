@@ -67,7 +67,9 @@ jobs:
           echo "keyPassword=$KEYSTORE_PASSWORD"
         } > android/key.properties
 
-    - run: flutter build apk --release --no-pub
+    # No --no-pub here: it skips regenerating GeneratedPluginRegistrant for release mode,
+    # which then references the dev-only integration_test plugin and fails to compile
+    - run: flutter build apk --release
 
     - uses: actions/upload-artifact@v6
       with:
