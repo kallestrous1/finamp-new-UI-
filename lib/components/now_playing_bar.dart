@@ -328,7 +328,15 @@ class NowPlayingBar extends ConsumerWidget {
                                                 builder: (context, snapshot) {
                                                   if (snapshot.hasData) {
                                                     playbackPosition = snapshot.data;
-                                                    final showRemaining = Platform.isIOS || Platform.isMacOS;
+                                                    // Live streams (e.g. internet radio) have no known
+                                                    // duration, so just count elapsed time up.
+                                                    final isLive = currentTrack.item.duration == null ||
+                                                        currentTrack.item.duration == Duration.zero;
+                                                    final showRemaining =
+                                                        (Platform.isIOS || Platform.isMacOS) && !isLive;
+                                                    final remaining =
+                                                        (currentTrack.item.duration ?? Duration.zero) -
+                                                        (playbackPosition ?? Duration.zero);
                                                     final positionFullMinutes = (playbackPosition?.inMinutes ?? 0) % 60;
                                                     final positionFullHours = (playbackPosition?.inHours ?? 0);
                                                     final positionSeconds = (playbackPosition?.inSeconds ?? 0) % 60;
@@ -350,8 +358,7 @@ class NowPlayingBar extends ConsumerWidget {
                                                           Text(
                                                             printDuration(
                                                               showRemaining
-                                                                  ? ((currentTrack.item.duration ?? Duration.zero) -
-                                                                        (playbackPosition ?? Duration.zero))
+                                                                  ? (remaining.isNegative ? Duration.zero : remaining)
                                                                   : playbackPosition,
                                                               leadingZeroes: false,
                                                               isRemaining: showRemaining,
@@ -366,7 +373,7 @@ class NowPlayingBar extends ConsumerWidget {
                                                               ],
                                                             ),
                                                           ),
-                                                          if (!showRemaining) ...[
+                                                          if (!showRemaining && !isLive) ...[
                                                             const SizedBox(width: 2),
                                                             Text(
                                                               '/',

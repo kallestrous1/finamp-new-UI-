@@ -93,8 +93,15 @@ class _HomeScreenContentState extends ConsumerState<HomeScreenContent> {
           ];
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(top: 8, bottom: 24),
+            padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 8, bottom: 24),
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Text(
+                  "Home",
+                  style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold),
+                ),
+              ),
               ListTile(
                 leading: const Icon(Icons.music_note),
                 title: Text("All Tracks"),

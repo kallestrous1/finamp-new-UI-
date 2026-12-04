@@ -139,6 +139,9 @@ class _ProgressSliderDuration extends StatelessWidget {
     final showRemaining = Platform.isIOS || Platform.isMacOS;
     final currentPosition = Duration(seconds: (position.inMilliseconds / 1000).round());
     final roundedDuration = Duration(seconds: ((itemDuration?.inMilliseconds ?? 0) / 1000).round());
+    // Live streams (e.g. internet radio) have no known duration, so only show elapsed time.
+    final isLive = itemDuration == null || itemDuration == Duration.zero;
+    final remaining = roundedDuration - currentPosition;
     return Row(
       mainAxisSize: MainAxisSize.max,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -153,20 +156,21 @@ class _ProgressSliderDuration extends StatelessWidget {
             ],
           ),
         ),
-        Text(
-          printDuration(
-            // display remaining time if on iOS or macOS
-            showRemaining ? (roundedDuration - currentPosition) : roundedDuration,
-            isRemaining: showRemaining,
+        if (!isLive)
+          Text(
+            printDuration(
+              // display remaining time if on iOS or macOS
+              showRemaining ? (remaining.isNegative ? Duration.zero : remaining) : roundedDuration,
+              isRemaining: showRemaining,
+            ),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              height: 0.5, // reduce line height
+              fontFeatures: const [
+                // fixed-width digits
+                FontFeature.tabularFigures(),
+              ],
+            ),
           ),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            height: 0.5, // reduce line height
-            fontFeatures: const [
-              // fixed-width digits
-              FontFeature.tabularFigures(),
-            ],
-          ),
-        ),
       ],
     );
   }

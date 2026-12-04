@@ -51,6 +51,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
   bool isAccountPage = false;
   TextEditingController textEditingController = TextEditingController();
   final FocusNode radioSearchFocusNode = FocusNode();
+  final FocusNode searchFocusNode = FocusNode();
   String? searchQuery;
   final Map<ContentType, MusicRefreshCallback> refreshMap = {};
   final Map<ContentType, SortAndFilterController> sortAndFilterControllerMap = {};
@@ -72,6 +73,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
 
   void _stopSearching() {
     radioSearchFocusNode.unfocus();
+    searchFocusNode.unfocus();
     setState(() {
       textEditingController.clear();
       searchQuery = null;
@@ -128,6 +130,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
     _tabController?.dispose();
     textEditingController.dispose();
     radioSearchFocusNode.dispose();
+    searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -274,7 +277,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
                       height: 40,
                       child: TextField(
                         controller: textEditingController,
-                        autofocus: true,
+                        focusNode: searchFocusNode,
                         style: Theme.of(context).textTheme.bodyMedium,
                         decoration: InputDecoration(
                           isDense: true,
@@ -472,6 +475,10 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
         textEditingController.clear();
       });
     } else if (index == 2) {
+      if (isSearching && !isRadioSearching) {
+        searchFocusNode.requestFocus();
+        return;
+      }
       _stopSearching();
       setState(() { isAccountPage = false; isSearching = true; isRadioSearching = false; searchQuery = ''; textEditingController.clear(); });
     } else if (index == 3) {

@@ -5,6 +5,7 @@ import 'package:finamp/components/MusicScreen/sort_and_filter_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive_ce/hive.dart';
+import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../components/global_snackbar.dart';
@@ -19,19 +20,30 @@ import 'finamp_user_helper.dart';
 import 'item_by_id_provider.dart';
 import 'jellyfin_api_helper.dart';
 import 'music_screen_provider.dart';
+import 'search_matching.dart';
 
 part 'music_providers.g.dart';
 
+final _musicProvidersLogger = Logger("MusicProviders");
+
 @riverpod
 Future<List<BaseItemDto>> globalSearch(Ref ref, String searchTerm, {required bool includeTracks}) async {
+  // Each keystroke creates a new provider and disposes the previous one, so wait
+  // briefly and skip the server requests if this search is already stale.
+  var cancelled = false;
+  ref.onDispose(() => cancelled = true);
+  await Future<void>.delayed(const Duration(milliseconds: 250));
+  if (cancelled) return const [];
+
   final jellyfinApiHelper = GetIt.instance<JellyfinApiHelper>();
+  final itemTypes = [
+    BaseItemDtoType.album.jellyfinName,
+    BaseItemDtoType.playlist.jellyfinName,
+    BaseItemDtoType.collection.jellyfinName,
+    if (includeTracks) BaseItemDtoType.track.jellyfinName,
+  ].join(",");
   final baseFuture = jellyfinApiHelper.getItems(
-    includeItemTypes: [
-      BaseItemDtoType.album.jellyfinName,
-      BaseItemDtoType.playlist.jellyfinName,
-      BaseItemDtoType.collection.jellyfinName,
-      if (includeTracks) BaseItemDtoType.track.jellyfinName,
-    ].join(","),
+    includeItemTypes: itemTypes,
     recursive: true,
     searchTerm: searchTerm,
     limit: 30,
@@ -50,9 +62,74 @@ Future<List<BaseItemDto>> globalSearch(Ref ref, String searchTerm, {required boo
     searchTerm: searchTerm,
     limit: 10,
   );
+  // Jellyfin only matches the whole term as one substring of the name. Also search
+  // word by word, so "rhapsody bohemian" or "bohem queen" still find "Bohemian Rhapsody"
+  // by Queen; rankSearchResults then keeps only items containing every word.
+  final tokens = tokenizeSearchQuery(searchTerm);
+  final serverTokens = tokens.length < 2
+      ? const <String>[]
+      : (tokens.where((token) => token.length >= 2).toList()..sort((a, b) => b.length.compareTo(a.length)))
+            .take(3)
+            .toList();
+  final tokenItemFutures = [
+    for (final token in serverTokens)
+      _bestEffortSearch(
+        jellyfinApiHelper.getItems(includeItemTypes: itemTypes, recursive: true, searchTerm: token, limit: 50),
+      ),
+  ];
+  final tokenArtistFutures = [
+    for (final token in serverTokens)
+      _bestEffortSearch(
+        jellyfinApiHelper.getItems(
+          includeItemTypes: BaseItemDtoType.artist.jellyfinName,
+          recursive: false,
+          searchTerm: token,
+          limit: 5,
+        ),
+      ),
+  ];
+
   final values = await Future.wait([baseFuture, artistFuture, genreFuture]);
   final artists = values[1] ?? const <BaseItemDto>[];
   final currentView = GetIt.instance<FinampUserHelper>().currentUser?.currentView;
+
+  // For artists matching one word, search their own tracks and albums for the
+  // longest word that isn't part of the artist's name.
+  final tokenArtists = await Future.wait(tokenArtistFutures);
+  final scopedFutures = <Future<List<BaseItemDto>>>[];
+  final scopedArtists = <BaseItemId>{};
+  for (final artist in tokenArtists.flattened) {
+    if (scopedArtists.length >= 3) break;
+    final artistName = normalizeForSearch(artist.name ?? "");
+    final titleToken = serverTokens.firstWhereOrNull((token) => !artistName.contains(token));
+    if (titleToken == null || !scopedArtists.add(artist.id)) continue;
+    scopedFutures.addAll([
+      if (includeTracks)
+        _bestEffortSearch(
+          jellyfinApiHelper.getItems(
+            parentItem: artist,
+            libraryFilter: currentView?.id,
+            artistType: ArtistType.artist,
+            includeItemTypes: BaseItemDtoType.track.jellyfinName,
+            recursive: true,
+            searchTerm: titleToken,
+            limit: 10,
+          ),
+        ),
+      _bestEffortSearch(
+        jellyfinApiHelper.getItems(
+          parentItem: artist,
+          libraryFilter: currentView?.id,
+          artistType: ArtistType.albumArtist,
+          includeItemTypes: BaseItemDtoType.album.jellyfinName,
+          recursive: true,
+          searchTerm: titleToken,
+          limit: 10,
+        ),
+      ),
+    ]);
+  }
+
   final artistContentFutures = <Future<List<BaseItemDto>?>>[];
   for (final artist in artists.take(5)) {
     for (final artistType in ArtistType.values) {
@@ -90,7 +167,24 @@ Future<List<BaseItemDto>> globalSearch(Ref ref, String searchTerm, {required boo
       distinct[item.id.toString()] = item;
     }
   }
-  return distinct.values.toList();
+  // Everything so far came from searching the full term, so the server vouches for it.
+  final fullTermIds = distinct.values.map((item) => item.id).toSet();
+
+  final tokenResults = await Future.wait([...tokenItemFutures, ...scopedFutures]);
+  for (final item in [...tokenResults.flattened, ...tokenArtists.flattened]) {
+    distinct.putIfAbsent(item.id.toString(), () => item);
+  }
+  return rankSearchResults(distinct.values, searchTerm, alwaysKeep: fullTermIds);
+}
+
+/// Runs an optional extra search, logging failures instead of failing the whole search.
+Future<List<BaseItemDto>> _bestEffortSearch(Future<List<BaseItemDto>?> search) async {
+  try {
+    return await search ?? const [];
+  } catch (e) {
+    _musicProvidersLogger.warning("Supplementary search request failed", e);
+    return const [];
+  }
 }
 
 @Riverpod(keepAlive: true)
